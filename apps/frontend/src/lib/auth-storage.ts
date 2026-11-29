@@ -1,3 +1,5 @@
+import { getDefaultPostLoginPath as resolveDefaultPostLoginPath } from './role-routes';
+
 const AUTH_REDIRECT_KEY = 'auth_redirect';
 const VERIFY_EMAIL_KEY = 'verify_email';
 const FORGOT_PASSWORD_EMAIL_KEY = 'forgot_password_email';
@@ -84,8 +86,7 @@ export function migrateLegacyAuthQueryParams(): void {
 }
 
 export function getDefaultPostLoginPath(role: string): string {
-    if (role === 'ADMIN') return '/conversations';
-    return '/dashboard';
+    return resolveDefaultPostLoginPath(role);
 }
 
 const PUBLIC_AUTH_PATHS = [

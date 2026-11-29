@@ -9,6 +9,7 @@ import { pageScrollClass } from './PageScroll';
 import { useIsClient } from '@/hooks/useIsClient';
 import { AppAssistant } from '@/components/assistant/AppAssistant';
 import { PageReadyWatcher } from './PageReadyWatcher';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface DashboardLayoutProps {
     children: React.ReactNode;
@@ -17,6 +18,8 @@ interface DashboardLayoutProps {
 export function DashboardLayout({ children }: DashboardLayoutProps) {
     const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
     const mounted = useIsClient();
+    const { user } = useAuth();
+    const showAssistant = !user || user.role === 'ADMIN' || user.role === 'USER';
 
     // Show a minimal layout shell during SSR/hydration
     if (!mounted) {
@@ -68,7 +71,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                 <main className={cn('relative flex flex-1 flex-col min-h-0', pageScrollClass)}>
                     {children}
                 </main>
-                <AppAssistant />
+                {showAssistant && <AppAssistant />}
             </div>
         </div>
     );

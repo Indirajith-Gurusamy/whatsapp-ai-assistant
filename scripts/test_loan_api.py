@@ -100,7 +100,7 @@ def create_verified_user(session, email, name, password, role):
 
 def main():
     admin = client(login("admin@loanapp.com"))
-    manager = client(login("manager@loanapp.com"))
+    hr_user = client(login("manager@loanapp.com"))
     emp1 = client(login("emp1@loanapp.com"))
     emp2 = client(login("emp2@loanapp.com"))
 
@@ -123,6 +123,14 @@ def main():
     )
     standard_user = client(login("standard-user@loanapp.com"))
     get(standard_user, "/loan/me", expected=403)
+    check("standard user has no loan access", True)
+
+    get(hr_user, "/loan/me", expected=403)
+    get(hr_user, "/loan/reports", expected=403)
+    check("HR has no loan access", True)
+
+    # Admin is the loan manager for allocation, reports and employee management.
+    manager = admin
 
     # --- Admin / Manager access -------------------------------------------
     me = get(admin, "/loan/me")

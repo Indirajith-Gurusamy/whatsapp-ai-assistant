@@ -42,8 +42,8 @@ function breakdown(metrics: Record<string, unknown>, key: string): [string, numb
 }
 
 export default function LoanReportsPage() {
-    const { isAdminOrHR, isLoading: authLoading } = useAuth();
-    const manager = Boolean(isAdminOrHR());
+    const { isAdmin, isLoading: authLoading } = useAuth();
+    const manager = Boolean(isAdmin());
     const { reports, isLoading } = useLoanReports(manager);
     const [exporting, setExporting] = useState<string | null>(null);
 
@@ -60,7 +60,7 @@ export default function LoanReportsPage() {
     };
 
     if (authLoading) return <LoanListSkeleton rows={4} />;
-    if (!manager) return <LoanAccessDenied message="Only managers and admins can view reports." />;
+    if (!manager) return <LoanAccessDenied message="Only admins can view loan reports." />;
     if (isLoading) return <LoanListSkeleton rows={8} />;
     if (!reports) return <LoanAccessDenied message="No report data is available yet." />;
 
