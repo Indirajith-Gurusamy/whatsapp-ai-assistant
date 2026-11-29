@@ -96,7 +96,7 @@ def _to_enum(enum_cls, value: Optional[str], label: str, default: Optional[str] 
 
 
 def _is_manager(user) -> bool:
-    return getattr(user, "role", None) == "ADMIN"
+    return getattr(user, "role", None) in ("ADMIN", "MANAGER")
 
 
 def _is_loan_agent(user) -> bool:
@@ -107,7 +107,7 @@ def _require_manager(user) -> None:
     if not _is_manager(user):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Admin access required",
+            detail="Manager or admin access required",
         )
 
 

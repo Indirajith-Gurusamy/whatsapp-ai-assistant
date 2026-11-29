@@ -87,7 +87,7 @@ const ACTIVITIES_PAGE_SIZE = 10;
 export default function JobDetailPage() {
     const params = useParams<{ id: string }>();
     const jobId = typeof params.id === 'string' ? params.id : '';
-    const { isAdminOrHR, isLoading: authLoading } = useAuth();
+    const { isRecruitmentManager, isLoading: authLoading } = useAuth();
 
     const [job, setJob] = useState<JobItem | null>(null);
     const [pipeline, setPipeline] = useState<Pipeline | null>(null);
@@ -286,7 +286,7 @@ export default function JobDetailPage() {
         return <DetailPageSkeleton variant="job" />;
     }
 
-    if (!isAdminOrHR() || !job) {
+    if (!isRecruitmentManager() || !job) {
         return (
             <div className="flex flex-1 items-center justify-center">
                 <p className="text-muted-foreground">Job not found or you lack access.</p>

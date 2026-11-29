@@ -50,7 +50,7 @@ async def bulk_move_applications(
 @router.post("/bulk-email", response_model=BulkEmailResponse)
 async def bulk_email_applications(
     body: BulkEmailRequest,
-    current_user=Depends(require_role(["ADMIN", "HR"])),
+    current_user=Depends(require_role(["ADMIN", "HR", "MANAGER"])),
 ):
     return await ApplicationService.bulk_email(body.application_ids, body.subject, body.body)
 
@@ -71,7 +71,7 @@ async def get_application(application_id: str, current_user=Depends(get_current_
 @router.post("/{application_id}/ai-screen", response_model=AiScreenResponse)
 async def ai_screen_application(
     application_id: str,
-    current_user=Depends(require_role(["ADMIN", "HR"])),
+    current_user=Depends(require_role(["ADMIN", "HR", "MANAGER"])),
 ):
     return await ApplicationService.screen(application_id)
 

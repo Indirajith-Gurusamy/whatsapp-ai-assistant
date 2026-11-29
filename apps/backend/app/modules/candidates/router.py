@@ -107,7 +107,7 @@ async def upload_resume(
 @router.post("/{candidate_id}/ai-parse", response_model=AiParseResponse)
 async def ai_parse_candidate(
     candidate_id: str,
-    current_user=Depends(require_role(["ADMIN", "HR"])),
+    current_user=Depends(require_role(["ADMIN", "HR", "MANAGER"])),
 ):
     from app.modules.ai.resume import ResumeAIService
 

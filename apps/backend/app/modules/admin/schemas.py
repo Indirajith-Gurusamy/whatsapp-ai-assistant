@@ -37,7 +37,7 @@ class RoleChangeRequest(BaseModel):
     @classmethod
     def validate_role(cls, v: str) -> str:
         """Validate the role against the roles available in User Management."""
-        allowed = ('USER', 'LOAN_AGENT', 'HR', 'ADMIN')
+        allowed = ('USER', 'LOAN_AGENT', 'HR', 'MANAGER', 'ADMIN')
         if v not in allowed:
             raise ValueError(f'Role must be one of: {", ".join(allowed)}')
         return v

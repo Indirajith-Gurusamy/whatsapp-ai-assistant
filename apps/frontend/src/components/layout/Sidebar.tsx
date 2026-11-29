@@ -60,12 +60,13 @@ const hrNavItems: NavItem[] = [
     { href: '/admin/activities', label: 'Activities', icon: CalendarCheck },
 ];
 
-const adminOnlyNavItems: NavItem[] = [
+const fullAccessNavItems: NavItem[] = [
     { href: '/messages', label: 'Messages', icon: Mail },
     { href: '/customers', label: 'Customers', icon: Users },
     { href: '/admin/users', label: 'User Management', icon: Users },
-    { href: '/careers', label: 'Careers Page', icon: Globe },
 ];
+
+const careersNavItem: NavItem = { href: '/careers', label: 'Careers Page', icon: Globe };
 
 /** Match SheetContent close animation duration (ms). */
 const MOBILE_NAV_CLOSE_MS = 300;
@@ -103,16 +104,25 @@ function SidebarContent({
     const { user, isLoading } = useAuth();
     const mounted = useIsClient();
 
-    // Each role sees only its own workspace. Admin is the only role with full access.
+    // Each role sees only its own workspace. Managers get every workspace except app config.
     let navItems: NavItem[] = [];
     if (mounted && !isLoading && user) {
         switch (user.role) {
             case 'ADMIN':
                 navItems = [
                     ...standardNavItems,
-                    ...adminOnlyNavItems.slice(0, 2),
+                    ...fullAccessNavItems,
                     ...hrNavItems,
-                    ...adminOnlyNavItems.slice(2),
+                    careersNavItem,
+                    ...loanNavItems,
+                    ...loanManagerNavItems,
+                ];
+                break;
+            case 'MANAGER':
+                navItems = [
+                    ...standardNavItems,
+                    ...fullAccessNavItems,
+                    ...hrNavItems,
                     ...loanNavItems,
                     ...loanManagerNavItems,
                 ];

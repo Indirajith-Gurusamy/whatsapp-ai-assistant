@@ -49,6 +49,7 @@ enum UserRole {
   USER
   LOAN_AGENT
   HR
+  MANAGER
   ADMIN
 }
 
@@ -624,8 +625,9 @@ model RecruitmentField {
 
 // ---------------------------------------------------------------------------
 // Loan processing — call and task tracking
-// Roles map onto the existing auth roles: ADMIN = Admin, HR = Manager,
-// USER = Employee. All IDs are system generated; employees never supply them.
+// Roles map onto the existing auth roles: ADMIN = Admin, MANAGER = Manager,
+// HR = Recruiter, USER = Standard CRM user, LOAN_AGENT = Loan employee.
+// All IDs are system generated; employees never supply them.
 // ---------------------------------------------------------------------------
 
 enum LoanTaskStatus {

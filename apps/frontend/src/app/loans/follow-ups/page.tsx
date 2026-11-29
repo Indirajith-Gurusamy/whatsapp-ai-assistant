@@ -37,8 +37,8 @@ function toDateInput(value: string | null | undefined): string {
 }
 
 export default function LoanFollowUpsPage() {
-    const { isAdmin } = useAuth();
-    const manager = Boolean(isAdmin());
+    const { isLoanManager } = useAuth();
+    const manager = Boolean(isLoanManager());
     const { followUps, isLoading } = useLoanFollowUps();
     const { employees } = useLoanEmployees(manager);
     const [isExporting, setIsExporting] = useState(false);

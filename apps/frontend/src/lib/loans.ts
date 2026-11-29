@@ -25,7 +25,7 @@ export interface LoanEmployee {
     name: string;
     email: string;
     phone: string | null;
-    role: 'USER' | 'LOAN_AGENT' | 'HR' | 'ADMIN';
+    role: 'USER' | 'LOAN_AGENT' | 'HR' | 'MANAGER' | 'ADMIN';
     status: string;
     daily_target: number;
     date_joined: string;

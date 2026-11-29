@@ -51,7 +51,7 @@ async def create_job(body: CreateJobRequest, current_user=Depends(get_current_us
 @router.post("/bulk-publish", response_model=BulkPublishResponse)
 async def bulk_publish(
     body: BulkPublishRequest,
-    current_user=Depends(require_role(["ADMIN", "HR"])),
+    current_user=Depends(require_role(["ADMIN", "HR", "MANAGER"])),
 ):
     return await JobService.bulk_set_published(body.job_ids, body.is_published)
 
@@ -59,7 +59,7 @@ async def bulk_publish(
 @router.post("/bulk-archive", response_model=BulkPublishResponse)
 async def bulk_archive(
     body: BulkArchiveRequest,
-    current_user=Depends(require_role(["ADMIN", "HR"])),
+    current_user=Depends(require_role(["ADMIN", "HR", "MANAGER"])),
 ):
     return await JobService.bulk_archive(body.job_ids)
 

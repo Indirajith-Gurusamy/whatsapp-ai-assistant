@@ -54,8 +54,8 @@ export function DetailModal({
     onOpenChange,
     onUpdate,
 }: DetailModalProps) {
-    const { isAdmin, user } = useAuth();
-    const { emailToName } = useTeamUsers(isAdmin());
+    const { isAdminOrManager, user } = useAuth();
+    const { emailToName } = useTeamUsers(isAdminOrManager());
     const [status, setStatus] = useState<LeadStatus>(conversation?.lead_status || 'new lead');
     const [comments, setComments] = useState(conversation?.comments || '');
     const [isUpdating, setIsUpdating] = useState(false);

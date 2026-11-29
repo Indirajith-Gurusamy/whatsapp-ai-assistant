@@ -21,8 +21,8 @@ import { loanApi, type LoanEmployee } from '@/lib/loans';
 import type { TableFilterField } from '@/lib/table-filter';
 
 export default function LoanEmployeesPage() {
-    const { isAdmin, isLoading: authLoading } = useAuth();
-    const { employees, isLoading } = useLoanEmployees(Boolean(isAdmin()));
+    const { isAdmin, isLoanManager, isLoading: authLoading } = useAuth();
+    const { employees, isLoading } = useLoanEmployees(Boolean(isLoanManager()));
     const [editing, setEditing] = useState<LoanEmployee | null>(null);
     const [dialogOpen, setDialogOpen] = useState(false);
     const [savingId, setSavingId] = useState<string | null>(null);
@@ -50,7 +50,7 @@ export default function LoanEmployeesPage() {
     };
 
     if (authLoading) return <LoanListSkeleton />;
-    if (!isAdmin()) return <LoanAccessDenied message="Only admins can manage loan employees." />;
+    if (!isLoanManager()) return <LoanAccessDenied message="Only managers and admins can manage loan employees." />;
     if (isLoading) return <LoanListSkeleton />;
 
     const columns = [

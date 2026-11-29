@@ -86,7 +86,7 @@ const EMPTY_FORM: ActivityFormState = {
 };
 
 export default function ActivitiesPage() {
-    const { isAdminOrHR, isLoading: authLoading } = useAuth();
+    const { isRecruitmentManager, isLoading: authLoading } = useAuth();
     const [activities, setActivities] = useState<ActivityItem[]>([]);
     const [total, setTotal] = useState(0);
     const [loading, setLoading] = useState(true);
@@ -129,7 +129,7 @@ export default function ActivitiesPage() {
 
     if (authLoading) return <ListPageSkeleton columns={6} />;
 
-    if (!isAdminOrHR()) {
+    if (!isRecruitmentManager()) {
         return (
             <div className="flex flex-1 items-center justify-center">
                 <p className="text-muted-foreground">Only administrators can access Recruitment.</p>

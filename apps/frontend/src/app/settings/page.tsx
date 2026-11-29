@@ -21,7 +21,7 @@ import { settingsContentPad, settingsPadX } from "@/components/settings/settings
 const VALID_SETTINGS_TABS = new Set(["whatsapp", "email", "ai", "automation", "crm", "recruitment", "loan", "audit"]);
 
 export default function SettingsPage() {
-    const { isAdmin, isAdminOrHR, isLoading: authLoading } = useAuth();
+    const { isAdmin, isLoading: authLoading } = useAuth();
     const router = useRouter();
     const pathname = usePathname();
     const searchParams = useSearchParams();
@@ -75,7 +75,7 @@ export default function SettingsPage() {
         );
     }
 
-    if (!isAdminOrHR()) {
+    if (!isAdmin()) {
         return (
             <div className={pageWrap}>
                 <div className={`${cardWrap} text-center py-16`}>

@@ -12,10 +12,14 @@ interface AuthContextType {
     login: (user: User, accessToken: string, refreshToken: string, rememberMe?: boolean) => void;
     logout: () => void;
     isAdmin: () => boolean;
+    isManager: () => boolean;
     hasHRRole: () => boolean;
     isLoanAgent: () => boolean;
     hasLoanAccess: () => boolean;
     isAdminOrHR: () => boolean;
+    isAdminOrManager: () => boolean;
+    isRecruitmentManager: () => boolean;
+    isLoanManager: () => boolean;
     hasRole: (role: string) => boolean;
     hasAnyRole: (roles: string[]) => boolean;
     clearMustChangePassword: () => void;
@@ -96,6 +100,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return user?.role === "ADMIN";
     };
 
+    const isManager = () => {
+        return user?.role === "MANAGER";
+    };
+
     const hasHRRole = () => {
         return user?.role === "HR";
     };
@@ -105,11 +113,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
 
     const hasLoanAccess = () => {
-        return isAdmin() || hasHRRole() || isLoanAgent();
+        return isAdmin() || isManager() || isLoanAgent();
     };
 
     const isAdminOrHR = () => {
         return user?.role === "ADMIN" || user?.role === "HR";
+    };
+
+    const isAdminOrManager = () => {
+        return isAdmin() || isManager();
+    };
+
+    const isRecruitmentManager = () => {
+        return isAdminOrHR() || isManager();
+    };
+
+    const isLoanManager = () => {
+        return isAdminOrManager();
     };
 
     const hasRole = (role: string) => {
@@ -136,10 +156,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 login,
                 logout,
                 isAdmin,
+                isManager,
                 hasHRRole,
                 isLoanAgent,
                 hasLoanAccess,
                 isAdminOrHR,
+                isAdminOrManager,
+                isRecruitmentManager,
+                isLoanManager,
                 hasRole,
                 hasAnyRole,
                 clearMustChangePassword,

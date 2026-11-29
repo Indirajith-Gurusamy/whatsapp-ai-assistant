@@ -19,7 +19,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
     const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
     const mounted = useIsClient();
     const { user } = useAuth();
-    const showAssistant = !user || user.role === 'ADMIN' || user.role === 'USER';
+    const showAssistant = !user || ['ADMIN', 'MANAGER', 'USER'].includes(user.role);
 
     // Show a minimal layout shell during SSR/hydration
     if (!mounted) {

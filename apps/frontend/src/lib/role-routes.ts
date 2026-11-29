@@ -1,10 +1,12 @@
 /** Role-based navigation boundaries used by the app shell and post-login redirects. */
-export type AppRole = 'USER' | 'LOAN_AGENT' | 'HR' | 'ADMIN';
+export type AppRole = 'USER' | 'LOAN_AGENT' | 'HR' | 'MANAGER' | 'ADMIN';
 
-const ALL_ROLES: AppRole[] = ['USER', 'LOAN_AGENT', 'HR', 'ADMIN'];
-const STANDARD_ROLES: AppRole[] = ['USER', 'ADMIN'];
-const HR_ROLES: AppRole[] = ['HR', 'ADMIN'];
-const LOAN_ROLES: AppRole[] = ['LOAN_AGENT', 'ADMIN'];
+const ALL_ROLES: AppRole[] = ['USER', 'LOAN_AGENT', 'HR', 'MANAGER', 'ADMIN'];
+const ADMIN_ONLY: AppRole[] = ['ADMIN'];
+const STANDARD_ROLES: AppRole[] = ['USER', 'MANAGER', 'ADMIN'];
+const RECRUITMENT_ROLES: AppRole[] = ['HR', 'MANAGER', 'ADMIN'];
+const LOAN_ROLES: AppRole[] = ['LOAN_AGENT', 'MANAGER', 'ADMIN'];
+const USER_MANAGEMENT_ROLES: AppRole[] = ['MANAGER', 'ADMIN'];
 
 function toAppRole(role: string | null | undefined): AppRole | null {
     const value = String(role ?? '').toUpperCase();
@@ -14,6 +16,7 @@ function toAppRole(role: string | null | undefined): AppRole | null {
 export function getDefaultPostLoginPath(role: string | null | undefined): string {
     switch (toAppRole(role)) {
         case 'ADMIN':
+        case 'MANAGER':
             return '/conversations';
         case 'HR':
             return '/admin/jobs';
@@ -39,12 +42,15 @@ export function getAllowedRolesForPath(pathname: string | null | undefined): App
 
     if (path === '/' || path === '/profile' || path === '/settings/sessions') return null;
 
-    if (path === '/settings' || path.startsWith('/settings/')) return HR_ROLES;
+    // App-level configuration is administrator-only.
+    if (path === '/settings' || path.startsWith('/settings/')) return ADMIN_ONLY;
+    if (path === '/careers' || path.startsWith('/careers/')) return ADMIN_ONLY;
+    if (path === '/admin/panel') return ADMIN_ONLY;
 
     if (path === '/loans' || path.startsWith('/loans/')) return LOAN_ROLES;
 
-    if (path === '/admin/users' || path.startsWith('/admin/users/')) return ['ADMIN'];
-    if (path === '/admin/panel') return ['ADMIN'];
+    if (path === '/admin/users' || path.startsWith('/admin/users/')) return USER_MANAGEMENT_ROLES;
+
     if (
         path === '/admin/jobs' ||
         path.startsWith('/admin/jobs/') ||
@@ -55,9 +61,9 @@ export function getAllowedRolesForPath(pathname: string | null | undefined): App
         path === '/admin/activities' ||
         path.startsWith('/admin/activities/')
     ) {
-        return HR_ROLES;
+        return RECRUITMENT_ROLES;
     }
-    if (path.startsWith('/admin/')) return ['ADMIN'];
+    if (path.startsWith('/admin/')) return ADMIN_ONLY;
 
     if (
         path === '/dashboard' ||

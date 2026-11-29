@@ -84,8 +84,8 @@ function formatCustomerContact(customer: Customer): string {
 export default function CustomersPage() {
     const [channelFilter, setChannelFilter] = useState<ChannelFilter>('all');
     const { customers, isLoading, refresh } = useCustomers(500, channelFilter);
-    const { isAdmin, isLoading: authLoading, user } = useAuth();
-    const { emailToName } = useTeamUsers(isAdmin());
+    const { isAdminOrManager, isLoading: authLoading, user } = useAuth();
+    const { emailToName } = useTeamUsers(isAdminOrManager());
     const router = useRouter();
     const [addOpen, setAddOpen] = useState(false);
     const [newPhone, setNewPhone] = useState('');
@@ -98,8 +98,8 @@ export default function CustomersPage() {
     };
 
     const handleAdd = () => {
-        if (!isAdmin()) {
-            toast.error('Admin access required');
+        if (!isAdminOrManager()) {
+            toast.error('Manager access required');
             return;
         }
         setNewPhone('');
@@ -287,14 +287,14 @@ export default function CustomersPage() {
         return <ListPageSkeleton variant="customers" showChannelFilter />;
     }
 
-    if (!isAdmin()) {
+    if (!isAdminOrManager()) {
         return (
             <div className="text-center py-16">
                 <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-red-100 mb-4">
                     <ShieldAlert className="w-8 h-8 text-red-500" />
                 </div>
                 <h2 className="text-xl font-bold text-gray-800 mb-2">Access Denied</h2>
-                <p className="text-gray-500 mb-6">Only administrators can view customers.</p>
+                <p className="text-gray-500 mb-6">Only managers and administrators can view customers.</p>
                 <Button onClick={() => router.push('/dashboard')}>Go to Dashboard</Button>
             </div>
         );

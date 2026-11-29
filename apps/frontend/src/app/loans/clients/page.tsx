@@ -58,8 +58,8 @@ interface ClientActivity {
 }
 
 export default function LoanClientsPage() {
-    const { isAdmin } = useAuth();
-    const manager = Boolean(isAdmin());
+    const { isLoanManager } = useAuth();
+    const manager = Boolean(isLoanManager());
     const { clients, isLoading } = useLoanClients();
     const { employees } = useLoanEmployees(manager);
     const [editing, setEditing] = useState<LoanClient | null>(null);

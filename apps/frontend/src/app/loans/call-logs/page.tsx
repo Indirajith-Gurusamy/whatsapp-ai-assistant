@@ -16,8 +16,8 @@ import { LOAN_CALL_STATUSES, loanApi, type LoanCallLog } from '@/lib/loans';
 import type { TableFilterField } from '@/lib/table-filter';
 
 export default function LoanCallLogsPage() {
-    const { isAdmin } = useAuth();
-    const manager = Boolean(isAdmin());
+    const { isLoanManager } = useAuth();
+    const manager = Boolean(isLoanManager());
     const { callLogs, isLoading } = useLoanCallLogs();
     const { employees } = useLoanEmployees(manager);
     const [isExporting, setIsExporting] = useState(false);

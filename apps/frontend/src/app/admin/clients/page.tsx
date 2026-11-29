@@ -40,7 +40,7 @@ interface ClientFormState {
 const EMPTY_FORM: ClientFormState = { name: '', location: '', description: '' };
 
 export default function ClientsPage() {
-    const { isAdminOrHR, isLoading: authLoading } = useAuth();
+    const { isRecruitmentManager, isLoading: authLoading } = useAuth();
     const router = useRouter();
     const [clients, setClients] = useState<ClientItem[]>([]);
     const [total, setTotal] = useState(0);
@@ -82,7 +82,7 @@ export default function ClientsPage() {
 
     if (authLoading) return <ListPageSkeleton columns={5} />;
 
-    if (!isAdminOrHR()) {
+    if (!isRecruitmentManager()) {
         return (
             <div className="flex flex-1 items-center justify-center">
                 <p className="text-muted-foreground">Only administrators can access Recruitment.</p>

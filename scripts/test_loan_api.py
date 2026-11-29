@@ -11,10 +11,12 @@ BASE = "http://localhost:8000/api/v1"
 PASSWORD = {
     "admin@loanapp.com": "Admin@123!",
     "manager@loanapp.com": "Manager@123!",
+    "mgr@loanapp.com": "Mgr@123!",
     "emp1@loanapp.com": "Employee@123!",
     "emp2@loanapp.com": "Employee@123!",
     "auto-agent@loanapp.com": "Agent@12345",
     "standard-user@loanapp.com": "Standard@12345",
+    "e2e-manager@loanapp.com": "Manager@12345",
 }
 
 results = []
@@ -101,6 +103,7 @@ def create_verified_user(session, email, name, password, role):
 def main():
     admin = client(login("admin@loanapp.com"))
     hr_user = client(login("manager@loanapp.com"))
+    manager_user = client(login("mgr@loanapp.com"))
     emp1 = client(login("emp1@loanapp.com"))
     emp2 = client(login("emp2@loanapp.com"))
 
@@ -118,7 +121,20 @@ def main():
     cleanup = admin.delete(f"{BASE}/admin/users/{auto_agent_id}", timeout=20)
     check("clean up auto-created Loan Agent", cleanup.status_code == 200, f"HTTP {cleanup.status_code}")
 
-    create_verified_user(
+    new_manager_id = create_verified_user(
+        admin, "e2e-manager@loanapp.com", "E2E Manager", "Manager@12345", "MANAGER"
+    )
+    new_manager = client(login("e2e-manager@loanapp.com"))
+    new_manager_context = get(new_manager, "/loan/me")
+    check(
+        "new MANAGER role has loan manager access",
+        new_manager_context.get("is_manager") is True
+        and new_manager_context.get("user", {}).get("role") == "MANAGER",
+    )
+    cleanup = admin.delete(f"{BASE}/admin/users/{new_manager_id}", timeout=20)
+    check("clean up auto-created Manager", cleanup.status_code == 200, f"HTTP {cleanup.status_code}")
+
+    standard_user_id = create_verified_user(
         admin, "standard-user@loanapp.com", "Standard User", "Standard@12345", "USER"
     )
     standard_user = client(login("standard-user@loanapp.com"))
@@ -127,10 +143,22 @@ def main():
 
     get(hr_user, "/loan/me", expected=403)
     get(hr_user, "/loan/reports", expected=403)
-    check("HR has no loan access", True)
+    get(hr_user, "/settings/loan", expected=403)
+    check("HR has no loan or app settings access", True)
 
-    # Admin is the loan manager for allocation, reports and employee management.
-    manager = admin
+    # MANAGER is the loan manager for allocation, reports and employee management.
+    # User Management is shared with managers; app-level settings remain admin-only.
+    manager = manager_user
+    manager_context = get(manager, "/loan/me")
+    check("manager role is active", manager_context.get("is_manager") is True)
+    get(manager, "/admin/users")
+    get(manager, "/admin/hr-dashboard")
+    get(manager, "/settings/loan", expected=403)
+    check("manager cannot access app settings", True)
+    escalate = manager.put(
+        f"{BASE}/admin/users/{standard_user_id}/role", json={"role": "ADMIN"}, timeout=20
+    )
+    check("manager cannot assign Administrator role", escalate.status_code == 403, f"HTTP {escalate.status_code}")
 
     # --- Admin / Manager access -------------------------------------------
     me = get(admin, "/loan/me")

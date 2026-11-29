@@ -24,6 +24,21 @@ class AdminService:
     
     def __init__(self, db: Prisma):
         self.db = db
+
+    async def assert_manageable_user(self, user_id: int, actor_role: str):
+        """Managers may manage users, but never administrator accounts."""
+        target = await self.db.user.find_unique(where={'id': user_id})
+        if not target:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="User not found"
+            )
+        if actor_role != 'ADMIN' and target.role == UserRole.ADMIN:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Managers cannot manage administrator accounts"
+            )
+        return target
     
     async def get_all_users(
         self,
@@ -40,7 +55,7 @@ class AdminService:
             skip: Number of records to skip
             limit: Maximum number of records to return
             search: Optional filter on name or email (case-insensitive)
-            role: Optional filter by role (USER, LOAN_AGENT, HR or ADMIN)
+            role: Optional filter by role (USER, LOAN_AGENT, HR, MANAGER or ADMIN)
             is_active: Optional filter by active status
 
         Returns:
@@ -57,7 +72,7 @@ class AdminService:
             })
         if role:
             role_upper = role.strip().upper()
-            if role_upper in ('USER', 'LOAN_AGENT', 'HR', 'ADMIN'):
+            if role_upper in ('USER', 'LOAN_AGENT', 'HR', 'MANAGER', 'ADMIN'):
                 conditions.append({'role': role_upper})
         if is_active is not None:
             conditions.append({'isActive': is_active})
@@ -174,14 +189,15 @@ class AdminService:
         self, 
         user_id: int, 
         new_role: str, 
-        admin_id: int
+        admin_id: int,
+        actor_role: str = 'ADMIN',
     ) -> dict:
         """
         Change a user's role.
         
         Args:
             user_id: ID of user to modify
-            new_role: New role (USER, LOAN_AGENT, HR or ADMIN)
+            new_role: New role (USER, LOAN_AGENT, HR, MANAGER or ADMIN)
             admin_id: ID of admin performing the action
             
         Returns:
@@ -190,14 +206,15 @@ class AdminService:
         Raises:
             HTTPException: If user not found or last admin demotion attempted
         """
-        # Find the target user
-        user = await self.db.user.find_unique(where={'id': user_id})
-        
-        if not user:
+        new_role = new_role.upper()
+        if actor_role != 'ADMIN' and new_role == 'ADMIN':
             raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="User not found"
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Only administrators can assign the Administrator role"
             )
+
+        # Find the target user (managers cannot modify administrator accounts)
+        user = await self.assert_manageable_user(user_id, actor_role)
         
         # Prevent self-demotion
         if user_id == admin_id and new_role != 'ADMIN':
@@ -218,6 +235,7 @@ class AdminService:
         # Convert string role to enum
         role_map = {
             'ADMIN': UserRole.ADMIN,
+            'MANAGER': UserRole.MANAGER,
             'HR': UserRole.HR,
             'LOAN_AGENT': UserRole.LOAN_AGENT,
             'USER': UserRole.USER,
@@ -250,7 +268,7 @@ class AdminService:
         
         return updated_user
     
-    async def delete_user(self, user_id: int, admin_id: int) -> dict:
+    async def delete_user(self, user_id: int, admin_id: int, actor_role: str = 'ADMIN') -> dict:
         """
         Delete a user account.
         
@@ -264,14 +282,8 @@ class AdminService:
         Raises:
             HTTPException: If user not found, self-deletion, or last admin deletion
         """
-        # Find the target user
-        user = await self.db.user.find_unique(where={'id': user_id})
-        
-        if not user:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="User not found"
-            )
+        # Find the target user (managers cannot delete administrator accounts)
+        user = await self.assert_manageable_user(user_id, actor_role)
         
         # Prevent self-deletion
         if user_id == admin_id:
@@ -318,7 +330,9 @@ class AdminService:
             "total_verified_users": total_verified
         }
     
-    async def toggle_user_status(self, user_id: int, is_active: bool, admin_id: int) -> dict:
+    async def toggle_user_status(
+        self, user_id: int, is_active: bool, admin_id: int, actor_role: str = 'ADMIN'
+    ) -> dict:
         """
         Enable or disable a user account.
         
@@ -330,13 +344,7 @@ class AdminService:
         Returns:
             Updated user data
         """
-        user = await self.db.user.find_unique(where={'id': user_id})
-        
-        if not user:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="User not found"
-            )
+        user = await self.assert_manageable_user(user_id, actor_role)
         
         if user_id == admin_id:
             raise HTTPException(
@@ -358,7 +366,9 @@ class AdminService:
         
         return updated_user
     
-    async def verify_user_manually(self, user_id: int, admin_id: int) -> dict:
+    async def verify_user_manually(
+        self, user_id: int, admin_id: int, actor_role: str = 'ADMIN'
+    ) -> dict:
         """
         Manually verify a user's email.
         
@@ -369,13 +379,7 @@ class AdminService:
         Returns:
             Updated user data
         """
-        user = await self.db.user.find_unique(where={'id': user_id})
-        
-        if not user:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="User not found"
-            )
+        user = await self.assert_manageable_user(user_id, actor_role)
         
         if user.emailVerified:
             raise HTTPException(
@@ -396,7 +400,9 @@ class AdminService:
         
         return updated_user
     
-    async def reset_user_password(self, user_id: int, admin_id: int) -> str:
+    async def reset_user_password(
+        self, user_id: int, admin_id: int, actor_role: str = 'ADMIN'
+    ) -> str:
         """
         Reset user password and send temporary password via email.
         
@@ -407,13 +413,7 @@ class AdminService:
         Returns:
             Success message
         """
-        user = await self.db.user.find_unique(where={'id': user_id})
-        
-        if not user:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="User not found"
-            )
+        user = await self.assert_manageable_user(user_id, actor_role)
         
         if user_id == admin_id:
             raise HTTPException(
@@ -441,13 +441,15 @@ class AdminService:
 
         return temp_password
 
-    async def bulk_delete_users(self, user_ids: list, admin_id: int) -> dict:
+    async def bulk_delete_users(
+        self, user_ids: list, admin_id: int, actor_role: str = 'ADMIN'
+    ) -> dict:
         """Delete multiple users; collects per-id errors."""
         deleted = []
         errors = []
         for uid in user_ids:
             try:
-                result = await self.delete_user(int(uid), admin_id)
+                result = await self.delete_user(int(uid), admin_id, actor_role)
                 deleted.append(result.get("deleted_user_id", uid))
             except HTTPException as exc:
                 errors.append({"user_id": uid, "error": exc.detail})

@@ -23,7 +23,7 @@ import { cn } from '@/lib/utils';
 import { VIVAFY_UI_EVENT, closeAssistant, type UiActionTarget } from '@/lib/ui-actions';
 
 export function TopBar() {
-    const { logout, isAdmin, isAdminOrHR } = useAuth();
+    const { logout, isAdmin, isAdminOrManager } = useAuth();
     const { user } = useCurrentUser();
     const router = useRouter();
     const pathname = usePathname();
@@ -75,8 +75,8 @@ export function TopBar() {
 
             {/* Actions */}
             <div className="flex items-center gap-2">
-                {/* Settings — admin/HR only */}
-                {isAdminOrHR() && (
+                {/* Settings — app-level admin config only */}
+                {isAdmin() && (
                     <Button
                         variant="ghost"
                         size="icon"
@@ -123,7 +123,7 @@ export function TopBar() {
                             <User className="mr-2 h-4 w-4" />
                             <span>My Profile</span>
                         </DropdownMenuItem>
-                        {isAdmin() && (
+                        {isAdminOrManager() && (
                             <DropdownMenuItem className="cursor-pointer" onClick={() => window.location.href = '/admin/users'}>
                                 <Shield className="mr-2 h-4 w-4" />
                                 <span>User Management</span>
