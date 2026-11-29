@@ -144,7 +144,7 @@ class CreateLoanEmployeeRequest(BaseModel):
     email: str = Field(..., min_length=3, max_length=255)
     phone: Optional[str] = Field(None, max_length=50)
     password: Optional[str] = Field(None, min_length=8, max_length=255)
-    role: str = "USER"
+    role: str = "LOAN_AGENT"
     daily_target: int = Field(24, ge=1, le=500)
 
 

@@ -52,6 +52,17 @@ import { cn } from "@/lib/utils";
 
 const ITEMS_PER_PAGE = 10;
 
+const ROLE_CYCLE = ['USER', 'LOAN_AGENT', 'HR', 'ADMIN'] as const;
+const roleLabel = (role: string) => {
+    switch (role) {
+        case 'LOAN_AGENT': return 'Loan Agent';
+        case 'USER': return 'User';
+        case 'HR': return 'HR / Recruiter';
+        case 'ADMIN': return 'Administrator';
+        default: return role;
+    }
+};
+
 export default function AdminUsersPage() {
     const router = useRouter();
     const { isAdmin, isLoading: authLoading, user: currentUser } = useAuth();
@@ -165,13 +176,12 @@ export default function AdminUsersPage() {
     };
 
     const handleRoleChange = async (userId: number, currentRole: string) => {
-        const roleCycle: ('USER' | 'HR' | 'ADMIN')[] = ["USER", "HR", "ADMIN"];
-        const idx = roleCycle.indexOf(currentRole as 'USER' | 'HR' | 'ADMIN');
-        const newRole = idx === -1 ? roleCycle[0] : roleCycle[(idx + 1) % roleCycle.length];
+        const idx = ROLE_CYCLE.indexOf(currentRole as typeof ROLE_CYCLE[number]);
+        const newRole = idx === -1 ? ROLE_CYCLE[0] : ROLE_CYCLE[(idx + 1) % ROLE_CYCLE.length];
         setActionLoading(userId);
         try {
             await adminApi.changeUserRole(userId, newRole);
-            toast.success(`User role updated to ${newRole}`);
+            toast.success(`User role updated to ${roleLabel(newRole)}`);
             setUsers(users.map(u =>
                 u.id === userId ? { ...u, role: newRole } : u
             ));
@@ -403,6 +413,7 @@ export default function AdminUsersPage() {
                                         </SelectTrigger>
                                         <SelectContent>
                                             <SelectItem value="USER">User (Standard)</SelectItem>
+                                            <SelectItem value="LOAN_AGENT">Loan Agent</SelectItem>
                                             <SelectItem value="HR">HR / Recruiter</SelectItem>
                                             <SelectItem value="ADMIN">Administrator</SelectItem>
                                         </SelectContent>
@@ -566,9 +577,9 @@ export default function AdminUsersPage() {
                                     <TableCell>
                                         <Badge
                                             variant={user.role === "ADMIN" ? "default" : "secondary"}
-                                            className={user.role === "ADMIN" ? "bg-purple-100 text-purple-700 hover:bg-purple-200" : user.role === "HR" ? "bg-blue-100 text-blue-700 hover:bg-blue-200" : "bg-gray-100 text-gray-700 hover:bg-gray-200"}
+                                            className={user.role === "ADMIN" ? "bg-purple-100 text-purple-700 hover:bg-purple-200" : user.role === "HR" ? "bg-blue-100 text-blue-700 hover:bg-blue-200" : user.role === "LOAN_AGENT" ? "bg-emerald-100 text-emerald-700 hover:bg-emerald-200" : "bg-gray-100 text-gray-700 hover:bg-gray-200"}
                                         >
-                                            {user.role}
+                                            {roleLabel(user.role)}
                                         </Badge>
                                     </TableCell>
                                     <TableCell>
@@ -655,7 +666,11 @@ export default function AdminUsersPage() {
                                                     className="cursor-pointer"
                                                 >
                                                     <ShieldCheck className="w-4 h-4 mr-2 text-purple-600" />
-                                                    {user.role === "ADMIN" ? "Demote to User" : user.role === "HR" ? "Promote to Administrator" : "Promote to HR"}
+                                                    Change Role → {roleLabel(
+                                                        ROLE_CYCLE[
+                                                            (ROLE_CYCLE.indexOf(user.role as typeof ROLE_CYCLE[number]) + 1) % ROLE_CYCLE.length
+                                                        ] || ROLE_CYCLE[0]
+                                                    )}
                                                 </DropdownMenuItem>
 
                                                 <DropdownMenuSeparator />

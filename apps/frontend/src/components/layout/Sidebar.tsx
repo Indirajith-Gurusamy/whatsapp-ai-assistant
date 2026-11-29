@@ -43,7 +43,6 @@ const loanNavItems = [
 ];
 
 const loanManagerNavItems = [
-    { href: '/loans/employees', label: 'Employees', icon: UserRound },
     { href: '/loans/reports', label: 'Loan Reports', icon: BarChart3 },
 ];
 
@@ -91,7 +90,7 @@ function SidebarContent({
     pendingNavHref?: string | null;
 }) {
     const pathname = usePathname();
-    const { isAdmin, hasHRRole, isLoading } = useAuth();
+    const { isAdmin, hasHRRole, hasLoanAccess, isLoading } = useAuth();
     const mounted = useIsClient();
 
     // HR sees only the recruitment pages from the admin set, and drops Leads from common
@@ -106,16 +105,17 @@ function SidebarContent({
         : commonNavItems;
 
     const isManager = isAdmin() || hasHRRole();
+    const showLoanNav = mounted && !isLoading && hasLoanAccess();
 
     // Only show common items until mounted and auth is loaded to prevent hydration mismatch
     const navItems = mounted && !isLoading
         ? [
             ...commonNavItemsForRole,
-            ...loanNavItems,
-            ...(isManager ? loanManagerNavItems : []),
+            ...(showLoanNav ? loanNavItems : []),
+            ...(showLoanNav && isManager ? loanManagerNavItems : []),
             ...(isManager ? adminNavItemsForRole : []),
         ]
-        : [...commonNavItems, ...loanNavItems];
+        : [...commonNavItems];
 
     return (
         <div className="flex flex-col h-full">

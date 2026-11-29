@@ -15,7 +15,7 @@ const LEAD_STATUS_OPTIONS = [
 
 const TASK_STATUS_OPTIONS = ['todo', 'in_progress', 'review', 'completed', 'cancelled'];
 const TASK_PRIORITY_OPTIONS = ['low', 'medium', 'high', 'urgent'];
-const USER_ROLE_OPTIONS = ['USER', 'HR', 'ADMIN'];
+const USER_ROLE_OPTIONS = ['USER', 'LOAN_AGENT', 'HR', 'ADMIN'];
 const USER_ACTIVE_OPTIONS = ['active', 'disabled'];
 
 export const customerFilterFields: TableFilterField[] = [

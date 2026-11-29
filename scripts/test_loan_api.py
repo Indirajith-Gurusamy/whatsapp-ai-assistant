@@ -13,6 +13,8 @@ PASSWORD = {
     "manager@loanapp.com": "Manager@123!",
     "emp1@loanapp.com": "Employee@123!",
     "emp2@loanapp.com": "Employee@123!",
+    "auto-agent@loanapp.com": "Agent@12345",
+    "standard-user@loanapp.com": "Standard@12345",
 }
 
 results = []
@@ -75,11 +77,52 @@ def patch(session, path, payload, expected=200):
     return {}
 
 
+def create_verified_user(session, email, name, password, role):
+    """Create a user through User Management APIs and verify them for login."""
+    post(session, "/auth/signup", {
+        "name": name,
+        "email": email,
+        "password": password,
+        "role": role,
+    })
+    response = session.get(
+        f"{BASE}/admin/users", params={"search": email}, timeout=20
+    )
+    check(f"find created user {email}", response.status_code == 200, f"HTTP {response.status_code}")
+    users = response.json().get("users", []) if response.status_code == 200 else []
+    user_id = next((u["id"] for u in users if u["email"] == email), None)
+    check(f"created user has expected role {role}", user_id is not None and users[0]["role"] == role)
+    verify = session.put(f"{BASE}/admin/users/{user_id}/verify", timeout=20) if user_id else None
+    check(f"verify created user {email}", verify is not None and verify.status_code == 200,
+          f"HTTP {verify.status_code if verify is not None else 'n/a'}")
+    return user_id
+
+
 def main():
     admin = client(login("admin@loanapp.com"))
     manager = client(login("manager@loanapp.com"))
     emp1 = client(login("emp1@loanapp.com"))
     emp2 = client(login("emp2@loanapp.com"))
+
+    # --- Loan Agent role from User Management -----------------------------
+    auto_agent_id = create_verified_user(
+        admin, "auto-agent@loanapp.com", "Auto Loan Agent", "Agent@12345", "LOAN_AGENT"
+    )
+    auto_agent = client(login("auto-agent@loanapp.com"))
+    auto_context = get(auto_agent, "/loan/me")
+    check("new Loan Agent role is active", auto_context.get("user", {}).get("role") == "LOAN_AGENT")
+    check(
+        "Loan Agent profile is created automatically",
+        bool(auto_context.get("employee")) and auto_context["employee"].get("daily_target") == 24,
+    )
+    cleanup = admin.delete(f"{BASE}/admin/users/{auto_agent_id}", timeout=20)
+    check("clean up auto-created Loan Agent", cleanup.status_code == 200, f"HTTP {cleanup.status_code}")
+
+    create_verified_user(
+        admin, "standard-user@loanapp.com", "Standard User", "Standard@12345", "USER"
+    )
+    standard_user = client(login("standard-user@loanapp.com"))
+    get(standard_user, "/loan/me", expected=403)
 
     # --- Admin / Manager access -------------------------------------------
     me = get(admin, "/loan/me")
@@ -120,6 +163,7 @@ def main():
     emp1_id = me1["employee"]["employee_id"]
     emp2_id = me2["employee"]["employee_id"]
     check("employee context is not manager", me1.get("is_manager") is False)
+    check("seeded employee uses Loan Agent role", me1.get("user", {}).get("role") == "LOAN_AGENT")
     check("employees are distinct", emp1_id != emp2_id)
 
     own_clients = get(emp1, "/loan/clients").get("clients", [])
@@ -221,7 +265,7 @@ def main():
         "email": "e2e-hire@loanapp.com",
         "phone": "9222222222",
         "password": "Hire@12345",
-        "role": "USER",
+        "role": "LOAN_AGENT",
         "daily_target": 24,
     })
     check("manager creates employee with generated ID/target",
@@ -313,7 +357,7 @@ def main():
             "name": "Invalid Target",
             "email": "invalid-limit@loanapp.com",
             "password": "Limit@12345",
-            "role": "USER",
+            "role": "LOAN_AGENT",
             "daily_target": 12,
         },
         expected=400,

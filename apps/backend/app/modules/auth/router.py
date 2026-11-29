@@ -36,7 +36,7 @@ async def signup(
     - **name**: User's full name (min 2 characters)
     - **email**: Valid email address
     - **password**: Strong password (min 8 chars, uppercase, lowercase, number, special char)
-    - **role**: Role of the user (USER or ADMIN)
+    - **role**: Role of the user (USER, LOAN_AGENT, HR or ADMIN)
     
     Returns a success message. User must verify email before logging in.
     """

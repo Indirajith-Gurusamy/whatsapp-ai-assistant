@@ -29,7 +29,7 @@ export default function LoanEmployeesPage() {
 
     const filterFields: TableFilterField[] = [
         { key: 'name', label: 'Employee', type: 'text', valueInput: 'select' },
-        { key: 'role', label: 'Role', type: 'text', valueInput: 'select', staticOptions: ['USER', 'HR', 'ADMIN'] },
+        { key: 'role', label: 'Role', type: 'text', valueInput: 'select', staticOptions: ['LOAN_AGENT'] },
         { key: 'status', label: 'Status', type: 'text', valueInput: 'select', staticOptions: ['ACTIVE', 'INACTIVE'] },
         { key: 'date_joined', label: 'Date Joined', type: 'date', valueInput: 'date' },
         { key: 'daily_target', label: 'Daily Target', type: 'number', valueInput: 'text' },
@@ -75,7 +75,7 @@ export default function LoanEmployeesPage() {
             header: 'Role',
             cell: (item: LoanEmployee) => (
                 <span className="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-800 dark:bg-gray-800 dark:text-gray-300">
-                    {item.role === 'HR' ? 'Manager' : item.role === 'ADMIN' ? 'Admin' : 'Employee'}
+                    {item.role === 'HR' ? 'Manager' : item.role === 'ADMIN' ? 'Admin' : 'Loan Agent'}
                 </span>
             ),
         },

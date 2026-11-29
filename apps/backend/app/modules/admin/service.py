@@ -40,7 +40,7 @@ class AdminService:
             skip: Number of records to skip
             limit: Maximum number of records to return
             search: Optional filter on name or email (case-insensitive)
-            role: Optional filter by role (USER or ADMIN)
+            role: Optional filter by role (USER, LOAN_AGENT, HR or ADMIN)
             is_active: Optional filter by active status
 
         Returns:
@@ -57,7 +57,7 @@ class AdminService:
             })
         if role:
             role_upper = role.strip().upper()
-            if role_upper in ('USER', 'ADMIN'):
+            if role_upper in ('USER', 'LOAN_AGENT', 'HR', 'ADMIN'):
                 conditions.append({'role': role_upper})
         if is_active is not None:
             conditions.append({'isActive': is_active})
@@ -181,7 +181,7 @@ class AdminService:
         
         Args:
             user_id: ID of user to modify
-            new_role: New role (USER or ADMIN)
+            new_role: New role (USER, LOAN_AGENT, HR or ADMIN)
             admin_id: ID of admin performing the action
             
         Returns:
@@ -219,16 +219,33 @@ class AdminService:
         role_map = {
             'ADMIN': UserRole.ADMIN,
             'HR': UserRole.HR,
+            'LOAN_AGENT': UserRole.LOAN_AGENT,
             'USER': UserRole.USER,
         }
         role_enum = role_map.get(new_role, UserRole.USER)
-        
+
         # Update user role
         updated_user = await self.db.user.update(
             where={'id': user_id},
             data={'role': role_enum}
         )
-        
+
+        # Keep the hidden loan profile in sync with User Management.
+        from app.modules.loan.profile import (
+            ensure_loan_agent_profile,
+            set_loan_agent_profile_status,
+        )
+        if updated_user.role == UserRole.LOAN_AGENT:
+            await ensure_loan_agent_profile(
+                self.db,
+                user_id,
+                admin_id,
+                admin_id,
+                force_active=updated_user.isActive,
+            )
+        else:
+            await set_loan_agent_profile_status(self.db, user_id, False, admin_id)
+
         logger.info(f"Admin {admin_id} changed user {user_id} role from {user.role} to {new_role}")
         
         return updated_user
@@ -331,7 +348,11 @@ class AdminService:
             where={'id': user_id},
             data={'isActive': is_active}
         )
-        
+
+        if updated_user.role == UserRole.LOAN_AGENT:
+            from app.modules.loan.profile import set_loan_agent_profile_status
+            await set_loan_agent_profile_status(self.db, user_id, is_active, admin_id)
+
         action = "enabled" if is_active else "disabled"
         logger.info(f"Admin {admin_id} {action} user {user_id}")
         

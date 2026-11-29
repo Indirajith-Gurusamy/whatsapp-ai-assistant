@@ -182,7 +182,7 @@ function actionHasRequiredFields(action: AssistantAction): boolean {
       return (
         action.user_id != null &&
         !!action.role &&
-        ['USER', 'HR', 'ADMIN'].includes(String(action.role).toUpperCase())
+        ['USER', 'LOAN_AGENT', 'HR', 'ADMIN'].includes(String(action.role).toUpperCase())
       );
     default:
       return true;

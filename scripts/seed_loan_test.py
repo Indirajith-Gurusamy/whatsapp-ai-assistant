@@ -29,8 +29,8 @@ from app.modules.auth.utils import hash_password  # noqa: E402
 USERS = [
     ("admin@loanapp.com", "Admin User", "Admin@123!", UserRole.ADMIN),
     ("manager@loanapp.com", "Manager User", "Manager@123!", UserRole.HR),
-    ("emp1@loanapp.com", "Alice Employee", "Employee@123!", UserRole.USER),
-    ("emp2@loanapp.com", "Bob Employee", "Employee@123!", UserRole.USER),
+    ("emp1@loanapp.com", "Alice Employee", "Employee@123!", UserRole.LOAN_AGENT),
+    ("emp2@loanapp.com", "Bob Employee", "Employee@123!", UserRole.LOAN_AGENT),
 ]
 
 CLIENTS = [
@@ -71,6 +71,8 @@ async def main() -> None:
                     "e2e-hire@loanapp.com",
                     "e2e-mgr@loanapp.com",
                     "ui-hire@loanapp.com",
+                    "auto-agent@loanapp.com",
+                    "standard-user@loanapp.com",
                     "invalid-limit@loanapp.com",
                 ]
             }

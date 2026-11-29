@@ -191,7 +191,7 @@ async def get_all_users(
     skip: int = Query(0, ge=0, description="Number of records to skip"),
     limit: int = Query(50, ge=1, le=100, description="Maximum records to return"),
     search: Optional[str] = Query(None, description="Filter by name or email"),
-    role: Optional[str] = Query(None, description="Filter by role (USER or ADMIN)"),
+    role: Optional[str] = Query(None, description="Filter by role (USER, LOAN_AGENT, HR or ADMIN)"),
     is_active: Optional[bool] = Query(None, description="Filter by active status"),
     current_user = Depends(require_role(['ADMIN', 'HR'])),
     db: Prisma = Depends(get_db)
@@ -204,7 +204,7 @@ async def get_all_users(
     - **skip**: Number of records to skip (for pagination)
     - **limit**: Maximum number of records to return (1-100)
     - **search**: Optional case-insensitive filter on name or email
-    - **role**: Optional filter by USER or ADMIN
+    - **role**: Optional filter by USER, LOAN_AGENT, HR or ADMIN
     - **is_active**: Optional filter by active/disabled status
     
     Returns list of users with their details and total count.
@@ -272,7 +272,7 @@ async def change_user_role(
     **Admin only endpoint.**
     
     - **user_id**: ID of the user to modify
-    - **role**: New role (USER or ADMIN)
+    - **role**: New role (USER, LOAN_AGENT, HR or ADMIN)
     
     Prevents demoting the last admin.
     Returns updated user information.

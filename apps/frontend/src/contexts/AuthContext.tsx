@@ -13,6 +13,8 @@ interface AuthContextType {
     logout: () => void;
     isAdmin: () => boolean;
     hasHRRole: () => boolean;
+    isLoanAgent: () => boolean;
+    hasLoanAccess: () => boolean;
     isAdminOrHR: () => boolean;
     hasRole: (role: string) => boolean;
     hasAnyRole: (roles: string[]) => boolean;
@@ -98,6 +100,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return user?.role === "HR";
     };
 
+    const isLoanAgent = () => {
+        return user?.role === "LOAN_AGENT";
+    };
+
+    const hasLoanAccess = () => {
+        return isAdmin() || hasHRRole() || isLoanAgent();
+    };
+
     const isAdminOrHR = () => {
         return user?.role === "ADMIN" || user?.role === "HR";
     };
@@ -127,6 +137,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 logout,
                 isAdmin,
                 hasHRRole,
+                isLoanAgent,
+                hasLoanAccess,
                 isAdminOrHR,
                 hasRole,
                 hasAnyRole,

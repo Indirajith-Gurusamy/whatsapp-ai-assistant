@@ -146,7 +146,9 @@ def _action_valid(action: Dict[str, Any]) -> bool:
             val = action.get("target")
         if val is None or val == "" or (isinstance(val, list) and len(val) == 0):
             return False
-    if t == "change_user_role" and str(action.get("role", "")).upper() not in ("USER", "ADMIN"):
+    if t == "change_user_role" and str(action.get("role", "")).upper() not in (
+        "USER", "LOAN_AGENT", "HR", "ADMIN"
+    ):
         return False
     return True
 

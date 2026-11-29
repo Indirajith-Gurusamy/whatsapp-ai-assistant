@@ -25,7 +25,7 @@ export interface LoanEmployee {
     name: string;
     email: string;
     phone: string | null;
-    role: 'USER' | 'HR' | 'ADMIN';
+    role: 'USER' | 'LOAN_AGENT' | 'HR' | 'ADMIN';
     status: string;
     daily_target: number;
     date_joined: string;
@@ -270,7 +270,7 @@ export const loanApi = {
         email: string;
         phone?: string;
         password?: string;
-        role: 'USER' | 'HR';
+        role: 'LOAN_AGENT';
         daily_target: number;
     }) => post<LoanEmployee>('/employees', payload),
     updateEmployee: (id: string, payload: Record<string, unknown>) =>

@@ -86,7 +86,13 @@ class AuthService:
                 "verificationOtpExp": verification_otp_exp
             }
         )
-        
+
+        # Loan agents are created from User Management. Create the hidden loan
+        # profile immediately so tasks and clients can be assigned to them.
+        if user.role == UserRole.LOAN_AGENT:
+            from app.modules.loan.profile import ensure_loan_agent_profile
+            await ensure_loan_agent_profile(self.db, user.id, user.id, user.id)
+
         # Send verification email with OTP
         try:
             self.email_service.send_verification_otp(
