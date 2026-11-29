@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { CareersShell } from '@/components/careers/CareersShell';
 import { careersApi, formatSalary, type CareersJob, type CareersSettings } from '@/lib/recruitment';
+import { buildJobPostingLdJson } from '@/lib/job-posting-jsonld';
 import { ArrowLeft, Briefcase, Clock, Globe, MapPin, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Markdown } from '@/components/ui/markdown';
@@ -16,6 +17,17 @@ export default function CareersJobDetailPage() {
     const [job, setJob] = useState<CareersJob | null>(null);
     const [loading, setLoading] = useState(true);
     const [notFound, setNotFound] = useState(false);
+    const [ldJson, setLdJson] = useState<string | null>(null);
+
+    useEffect(() => {
+        if (job && settings) {
+            setLdJson(
+                JSON.stringify(buildJobPostingLdJson(job, settings, window.location.origin))
+            );
+        } else {
+            setLdJson(null);
+        }
+    }, [job, settings]);
 
     useEffect(() => {
         let cancelled = false;
@@ -47,7 +59,7 @@ export default function CareersJobDetailPage() {
                     <div className="h-40 w-full animate-pulse rounded-lg bg-gray-200 dark:bg-gray-800" />
                     <div className="h-28 w-full animate-pulse rounded-lg bg-gray-200 dark:bg-gray-800" />
                 </div>
-            ) : notFound || !job ? (
+            ) : notFound || !job || !settings ? (
                 <div className="rounded-lg border bg-white p-10 text-center dark:bg-gray-900">
                     <h1 className="text-lg font-bold">Job not found</h1>
                     <p className="mt-1 text-sm text-gray-500">This position may no longer be open.</p>
@@ -57,6 +69,12 @@ export default function CareersJobDetailPage() {
                 </div>
             ) : (
                 <>
+                    {ldJson && (
+                        <script
+                            type="application/ld+json"
+                            dangerouslySetInnerHTML={{ __html: ldJson }}
+                        />
+                    )}
                     <Link href="/careers/jobs" className="inline-flex items-center gap-1 text-sm font-medium text-gray-500 hover:text-orange-600">
                         <ArrowLeft className="h-4 w-4" /> All jobs
                     </Link>

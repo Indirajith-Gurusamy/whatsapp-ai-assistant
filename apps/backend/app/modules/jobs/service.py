@@ -255,6 +255,13 @@ class JobService:
                 payload["isPublished"] = False
                 payload["careerPageUrl"] = None
         await db.job.update(where={"id": job_id}, data=payload)
+        if existing.isPublished:
+            try:
+                from app.modules.job_boards.service import JobBoardService
+
+                await JobBoardService.sync_after_update(existing)
+            except Exception as exc:
+                logger.warning("Job board sync after update failed: %s", exc)
         return await JobService.get_job(job_id)
 
     @staticmethod
@@ -282,6 +289,15 @@ class JobService:
             where={"id": job_id},
             data={"isPublished": is_published, "status": status, "careerPageUrl": career_url},
         )
+        try:
+            from app.modules.job_boards.service import JobBoardService
+
+            if is_published:
+                await JobBoardService.sync_after_publish(existing)
+            else:
+                await JobBoardService.sync_after_unpublish(existing)
+        except Exception as exc:
+            logger.warning("Job board sync after publish change failed: %s", exc)
         return await JobService.get_job(job_id)
 
     @staticmethod

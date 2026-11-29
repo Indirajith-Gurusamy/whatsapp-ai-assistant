@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
-import { MessageSquare, Brain, Zap, Users, ClipboardList, ShieldAlert, Mail, Briefcase } from "lucide-react";
+import { MessageSquare, Brain, Zap, Users, ClipboardList, ShieldAlert, Mail, Briefcase, PhoneCall } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { WhatsAppTab } from "@/components/settings/WhatsAppTab";
 import { EmailTab } from "@/components/settings/EmailTab";
@@ -11,13 +11,14 @@ import { AITab } from "@/components/settings/AITab";
 import { AutomationTab } from "@/components/settings/AutomationTab";
 import { CRMTab } from "@/components/settings/CRMTab";
 import { RecruitmentTab } from "@/components/settings/RecruitmentTab";
+import { LoanTab } from "@/components/settings/LoanTab";
 import { AuditLogPanel } from "@/components/settings/AuditLogPanel";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { UnsavedChangesModal } from "@/components/ui/unsaved-changes-modal";
 import { settingsContentPad, settingsPadX } from "@/components/settings/settings-layout";
 
-const VALID_SETTINGS_TABS = new Set(["whatsapp", "email", "ai", "automation", "crm", "recruitment", "audit"]);
+const VALID_SETTINGS_TABS = new Set(["whatsapp", "email", "ai", "automation", "crm", "recruitment", "loan", "audit"]);
 
 export default function SettingsPage() {
     const { isAdmin, isAdminOrHR, isLoading: authLoading } = useAuth();
@@ -125,6 +126,7 @@ export default function SettingsPage() {
         { value: "automation", label: "Automation", shortLabel: "Auto", icon: Zap },
         { value: "crm", label: "CRM", shortLabel: "CRM", icon: Users },
         { value: "recruitment", label: "Recruitment", shortLabel: "Rec", icon: Briefcase },
+        { value: "loan", label: "Loan", shortLabel: "Loan", icon: PhoneCall },
         { value: "audit", label: "Audit Log", shortLabel: "Log", icon: ClipboardList },
     ];
 
@@ -178,6 +180,9 @@ export default function SettingsPage() {
                         </TabsContent>
                         <TabsContent value="recruitment" className="mt-0">
                             <RecruitmentTab onDirtyChange={setIsDirty} />
+                        </TabsContent>
+                        <TabsContent value="loan" className="mt-0">
+                            <LoanTab onDirtyChange={setIsDirty} />
                         </TabsContent>
                         <TabsContent value="audit" className="mt-0">
                             <AuditLogPanel />

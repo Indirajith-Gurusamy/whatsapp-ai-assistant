@@ -7,6 +7,7 @@ import { adminApi } from '@/lib/api';
 import { toast } from 'sonner';
 import {
     Dialog,
+    DialogDescription,
     DialogOverlay,
     DialogPortal,
     DialogTitle,
@@ -282,9 +283,14 @@ export function TableFilterModal({
                     )}
                 >
                     <div className="flex items-center justify-between border-b px-6 py-5 md:px-8">
-                        <DialogTitle className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-                            Filter
-                        </DialogTitle>
+                        <div>
+                            <DialogTitle className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+                                Filter
+                            </DialogTitle>
+                            <DialogDescription className="sr-only">
+                                Add one or more conditions to narrow the table results.
+                            </DialogDescription>
+                        </div>
                         <button
                             type="button"
                             onClick={() => handleOpenChange(false)}

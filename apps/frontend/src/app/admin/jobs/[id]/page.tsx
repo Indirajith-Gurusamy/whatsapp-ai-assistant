@@ -14,15 +14,18 @@ import {
     formatDateTime,
     formatSalary,
     initials,
+    jobBoardApi,
     type ActivityItem,
     type ApplicationItem,
     type CandidateItem,
     type FieldDef,
     type JobItem,
+    type JobPosting,
     type Pipeline,
     type PipelineStage,
 } from '@/lib/recruitment';
 import { CustomFieldValues } from '@/components/recruitment/CustomFieldValues';
+import { JobBoardsHub } from '@/components/recruitment/JobBoardsHub';
 import { AiScoreBadge, AiScreeningPanel } from '@/components/recruitment/AiScore';
 import { Markdown } from '@/components/ui/markdown';
 import { useAuth } from '@/contexts/AuthContext';
@@ -128,6 +131,59 @@ export default function JobDetailPage() {
     const [bulkEmailSubject, setBulkEmailSubject] = useState('');
     const [bulkEmailBody, setBulkEmailBody] = useState('');
     const [sendingBulkEmail, setSendingBulkEmail] = useState(false);
+
+    const [postings, setPostings] = useState<JobPosting[]>([]);
+    const [postingsLoading, setPostingsLoading] = useState(false);
+    const [postingBusy, setPostingBusy] = useState<string | null>(null);
+
+    const loadPostings = useCallback(async () => {
+        if (!jobId) return;
+        setPostingsLoading(true);
+        try {
+            const res = await jobBoardApi.jobPostings(jobId);
+            setPostings(res.items);
+        } catch {
+            /* non-fatal */
+        } finally {
+            setPostingsLoading(false);
+        }
+    }, [jobId]);
+
+    useEffect(() => {
+        loadPostings();
+    }, [loadPostings]);
+
+    const postToAll = async () => {
+        if (postingBusy) return;
+        setPostingBusy('all');
+        try {
+            const res = await jobBoardApi.postJob(jobId);
+            if (res.total === 0) {
+                toast.error('No enabled job boards. Add connectors in Settings → Recruitment → Job Boards.');
+            } else {
+                toast.success(`Posted to ${res.posted} board${res.posted === 1 ? '' : 's'}${res.failed ? ` (${res.failed} failed)` : ''}`);
+            }
+            await loadPostings();
+        } catch (err) {
+            toast.error(err instanceof Error ? err.message : 'Failed to post job');
+        } finally {
+            setPostingBusy(null);
+        }
+    };
+
+    const unpostFrom = async (connectorId: string) => {
+        if (postingBusy) return;
+        setPostingBusy(connectorId);
+        try {
+            await jobBoardApi.unpostJob(jobId, connectorId);
+            toast.success('Posting removed');
+            await loadPostings();
+        } catch (err) {
+            toast.error(err instanceof Error ? err.message : 'Failed to remove posting');
+        } finally {
+            setPostingBusy(null);
+        }
+    };
 
     const screenApplication = async (app: ApplicationItem) => {
         if (screeningId) return;
@@ -395,6 +451,7 @@ export default function JobDetailPage() {
         try {
             const updated = await jobsApi.setPublished(job.id, !job.is_published);
             setJob(updated);
+            loadPostings();
             toast.success(updated.is_published ? 'Job published' : 'Job unpublished');
         } catch (err) {
             toast.error(err instanceof Error ? err.message : 'Failed to update job');
@@ -547,6 +604,17 @@ const archiveJob = async () => {
                     <div className="mt-1 text-sm font-medium">{formatSalary(job)}</div>
                 </div>
             </div>
+
+            {/* Job boards */}
+            <JobBoardsHub
+                job={job}
+                postings={postings}
+                postingsLoading={postingsLoading}
+                postingBusy={postingBusy}
+                onPostAll={postToAll}
+                onUnpost={unpostFrom}
+                onReload={loadPostings}
+            />
 
             {editing ? (
                 <div className="rounded-lg border bg-card p-4">

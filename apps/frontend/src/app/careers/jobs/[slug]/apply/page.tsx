@@ -352,6 +352,8 @@ export default function CareersApplyPage() {
             }
             form.append('consent', settings?.require_consent && consent ? 'on' : 'off');
             if (resume) form.append('resume', resume, resume.name);
+            const srcParam = new URLSearchParams(window.location.search).get('src');
+            if (srcParam) form.append('src', String(srcParam).slice(0, 100));
             const res = await careersApi.applyForm(slug, form);
             clearDraft(slug);
             setResult(res);

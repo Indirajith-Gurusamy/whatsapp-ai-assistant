@@ -21,6 +21,23 @@ class Settings(BaseSettings):
     SUPABASE_URL: str = ""
     SUPABASE_SERVICE_ROLE_KEY: str = ""
     SUPABASE_RESUME_BUCKET: str = "resume"
+
+    # Google Sheets (live mirror of loan call logs)
+    # OAuth user credentials are preferred; service-account JSON remains as a fallback.
+    GOOGLE_OAUTH_CLIENT_ID: str = ""
+    GOOGLE_OAUTH_CLIENT_SECRET: str = ""
+    GOOGLE_OAUTH_REFRESH_TOKEN: str = ""
+    GOOGLE_OAUTH_REDIRECT_URI: str = "http://localhost:8765/oauth2callback"
+    GOOGLE_OAUTH_LOGIN_HINT: str = ""
+    GOOGLE_OAUTH_TOKEN_URI: str = "https://oauth2.googleapis.com/token"
+    GOOGLE_OAUTH_AUTH_URI: str = "https://accounts.google.com/o/oauth2/v2/auth"
+    # Value can be the full service-account JSON or an absolute path to the JSON file.
+    GOOGLE_SERVICE_ACCOUNT_JSON: str = ""
+    GOOGLE_SHEET_ID: str = ""
+    GOOGLE_SHEET_GID: str = ""
+    GOOGLE_SHEET_LOAN_DETAILS_NAME: str = "Loan Details"
+    GOOGLE_SHEET_CALL_LOGS_RANGE: str = "Call Logs!A:H"
+    GOOGLE_SHEET_TIMEOUT_SECONDS: float = 10.0
     
     # Twilio WhatsApp Configuration
     VERIFY_TOKEN: str = "VERIFY_TOKEN"

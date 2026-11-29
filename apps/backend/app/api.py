@@ -16,7 +16,9 @@ from app.modules.candidates.router import router as candidates_router
 from app.modules.applications.router import router as applications_router
 from app.modules.activities.router import router as activities_router
 from app.modules.recruitment_fields.router import router as recruitment_fields_router
+from app.modules.job_boards.router import router as job_boards_router
 from app.modules.careers.router import router as careers_router
+from app.modules.loan.router import router as loan_router
 
 api_router = APIRouter()
 
@@ -37,6 +39,8 @@ api_router.include_router(candidates_router, prefix="/api/v1")
 api_router.include_router(applications_router, prefix="/api/v1")
 api_router.include_router(activities_router, prefix="/api/v1")
 api_router.include_router(recruitment_fields_router, prefix="/api/v1")
+api_router.include_router(job_boards_router, prefix="/api/v1")
+api_router.include_router(loan_router, prefix="/api/v1")
 api_router.include_router(careers_router, prefix="/api")
 
 @api_router.get("/api/health")

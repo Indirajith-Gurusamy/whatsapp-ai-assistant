@@ -572,6 +572,117 @@ export const fieldsApi = {
 };
 
 // ---------------------------------------------------------------------------
+// Job board integration (authenticated — /api/v1/job-boards)
+// ---------------------------------------------------------------------------
+
+export type JobBoardProviderKey = 'deep_link' | 'feed' | 'jooble' | 'linkedin' | 'indeed';
+
+export const JOB_BOARD_PROVIDERS: { value: JobBoardProviderKey; label: string; hint: string }[] = [
+    { value: 'deep_link', label: 'Deep link', hint: 'No API key. Tracks applicants via ?src= tracking on your careers page.' },
+    { value: 'feed', label: 'Careers feed (XML + JSON)', hint: 'No API key. Publishes to your /api/careers/feed.xml + feed.json.' },
+    { value: 'jooble', label: 'Jooble', hint: 'Optional Jooble API key. Exposes your feed and applies via your careers page.' },
+    { value: 'linkedin', label: 'LinkedIn', hint: 'Automatic — LinkedIn Jobs XML feed + Simple Job Posting API (Apply Connect partner). Connect your company page once.' },
+    { value: 'indeed', label: 'Indeed (paid API)', hint: 'Free today via your careers feed (Indeed crawls it). Paid Employer API posting comes later.' },
+];
+
+export type JobPostingStatus = 'PENDING' | 'SYNCED' | 'EXPIRED' | 'FAILED' | 'REMOVED';
+
+export interface JobBoardConnector {
+    id: string;
+    provider: string;
+    provider_label: string;
+    name: string;
+    source_label: string;
+    enabled: boolean;
+    config: Record<string, unknown> | null;
+    credentials_masked: Record<string, unknown> | null;
+    created_by_id: number | null;
+    created_at: string;
+    updated_at: string;
+}
+
+export interface JobPosting {
+    id: string | null;
+    connector_id: string;
+    connector_name: string;
+    connector_provider: string;
+    provider_label: string;
+    source_label: string;
+    enabled: boolean;
+    job_id: string;
+    external_post_id: string | null;
+    external_url: string | null;
+    status: JobPostingStatus;
+    error_message: string | null;
+    posted_at: string | null;
+    expires_at: string | null;
+    last_synced_at: string | null;
+}
+
+export const FEED_XML_ENDPOINT = '/api/careers/feed.xml';
+export const FEED_JSON_ENDPOINT = '/api/careers/feed.json';
+export const LINKEDIN_FEED_ENDPOINT = '/api/careers/linkedin.xml';
+
+export const jobBoardApi = {
+    listConnectors: () => get<JobBoardConnector[]>('/api/v1/job-boards/connectors'),
+    createConnector: (data: Record<string, unknown>) =>
+        post<JobBoardConnector>('/api/v1/job-boards/connectors', data),
+    updateConnector: (id: string, data: Record<string, unknown>) =>
+        put<JobBoardConnector>(`/api/v1/job-boards/connectors/${id}`, data),
+    removeConnector: (id: string) =>
+        del<{ success?: boolean; message?: string }>(`/api/v1/job-boards/connectors/${id}`),
+    testConnector: (id: string) =>
+        post<{ ok: boolean; message: string }>(`/api/v1/job-boards/connectors/${id}/test`),
+    jobPostings: (jobId: string) => get<{ items: JobPosting[] }>(`/api/v1/job-boards/jobs/${jobId}`),
+    postJob: (jobId: string) =>
+        post<{ posted: number; failed: number; total: number }>(`/api/v1/job-boards/jobs/${jobId}/post`),
+    unpostJob: (jobId: string, connectorId: string) =>
+        post<{ ok: boolean; status: string }>(`/api/v1/job-boards/jobs/${jobId}/unpost/${connectorId}`),
+};
+
+export const CAREERS_APPLY_WEBHOOK_ENDPOINT = '/api/careers/job-board-applications';
+
+// Free job-posting catalog mirroring a "Free Job Posting" screen: the three
+// published channels that work automatically from your careers page + other
+// boards that are wired up through connectors.
+export const JOB_BOARDS_CATALOG: {
+    key: string;
+    provider?: JobBoardProviderKey;
+    label: string;
+    mode: 'auto' | 'connector';
+}[] = [
+    { key: 'google', label: 'Google for Jobs', mode: 'auto' },
+    { key: 'indeed', label: 'Indeed', mode: 'auto' },
+    { key: 'linkedin', label: 'LinkedIn', provider: 'linkedin', mode: 'connector' },
+    { key: 'jooble', label: 'Jooble', provider: 'jooble', mode: 'connector' },
+];
+
+function encode(input: string): string {
+    return encodeURIComponent((input ?? '').trim());
+}
+
+export function buildBoardSearchUrl(
+    board: 'google' | 'indeed' | 'jooble',
+    job: JobItem,
+    company: string
+): string {
+    const title = encode(job.title);
+    const org = encode(company || job.organization_name || '');
+    const loc = encode(job.location || '');
+    if (board === 'indeed') {
+        const q = `${title} ${org || ''}`.trim();
+        const l = loc || org || '';
+        return `https://www.indeed.com/jobs?q=${q}&l=${l}`;
+    }
+    if (board === 'jooble') {
+        const q = [title, org].filter(Boolean).join(' ');
+        const rgns = loc || org;
+        return `https://jooble.org/SearchResult?ukw=${q}${rgns ? `&rgns=${rgns}` : ''}`;
+    }
+    return `https://www.google.com/search?q=${[title, org, 'job'].filter(Boolean).join(' ')}`;
+}
+
+// ---------------------------------------------------------------------------
 // Public careers API (no auth — /api/careers)
 // ---------------------------------------------------------------------------
 

@@ -14,6 +14,13 @@ const PAGE_TITLES: Record<string, string> = {
     "/admin/candidates": "Candidates",
     "/admin/activities": "Activities",
     "/careers": "Careers",
+    "/loans": "Loan Dashboard",
+    "/loans/tasks": "My Tasks",
+    "/loans/call-logs": "Call Logs",
+    "/loans/follow-ups": "Follow-ups",
+    "/loans/clients": "Loan Clients",
+    "/loans/employees": "Loan Employees",
+    "/loans/reports": "Loan Reports",
 };
 
 const PREFIX_TITLES: [string, string][] = [

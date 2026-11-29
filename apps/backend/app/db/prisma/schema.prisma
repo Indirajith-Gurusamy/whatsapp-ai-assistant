@@ -37,6 +37,7 @@ model User {
   activities         Activity[]       @relation("ActivityAssignee")
   notes              Note[]           @relation("NoteAuthor")
   recruitmentLogs    RecruitmentLog[] @relation("LogActor")
+  loanEmployees      LoanEmployee[]
 
   @@index([email])
   @@index([verificationOtp])
@@ -58,6 +59,7 @@ enum SettingCategory {
   CRM
   EMAIL
   RECRUITMENT
+  LOAN
 }
 
 enum JobStatus {
@@ -343,12 +345,56 @@ model Job {
   attachments Attachment[]
   activities  Activity[]
   logs        RecruitmentLog[]
+  postings    JobBoardPosting[]
 
   @@index([organizationId])
   @@index([status])
   @@index([isPublished])
   @@index([slug])
   @@map("recruitment_jobs")
+}
+
+model JobBoardConnector {
+  id          String   @id @default(dbgenerated("substr(md5(random()::text || clock_timestamp()::text), 1, 8)")) @db.VarChar(8)
+  provider    String   @db.VarChar(50)
+  name        String   @db.VarChar(255)
+  sourceLabel String   @map("source_label") @db.VarChar(100)
+  enabled     Boolean  @default(true)
+  config      Json?    @db.JsonB
+  credentials String?  @db.Text
+  createdById Int?     @map("created_by_id")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz()
+
+  postings JobBoardPosting[]
+
+  @@index([provider])
+  @@index([enabled])
+  @@map("job_board_connectors")
+}
+
+model JobBoardPosting {
+  id             String            @id @default(dbgenerated("substr(md5(random()::text || clock_timestamp()::text), 1, 8)")) @db.VarChar(8)
+  connectorId    String            @map("connector_id")
+  connector      JobBoardConnector @relation(fields: [connectorId], references: [id], onDelete: Cascade)
+  jobId          String            @map("job_id")
+  job            Job               @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  externalPostId String?           @map("external_post_id") @db.VarChar(255)
+  externalUrl    String?           @map("external_url") @db.Text
+  status         String            @default("PENDING") @db.VarChar(20)
+  rawResponse    Json?             @map("raw_response") @db.JsonB
+  errorMessage   String?           @map("error_message") @db.Text
+  postedAt       DateTime?         @map("posted_at") @db.Timestamptz()
+  expiresAt      DateTime?         @map("expires_at") @db.Timestamptz()
+  lastSyncedAt   DateTime?         @map("last_synced_at") @db.Timestamptz()
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt      DateTime          @updatedAt @map("updated_at") @db.Timestamptz()
+
+  @@unique([connectorId, jobId])
+  @@index([jobId])
+  @@index([status])
+  @@index([expiresAt])
+  @@map("job_board_postings")
 }
 
 model JobPipeline {
@@ -573,4 +619,175 @@ model RecruitmentField {
   @@index([entity])
   @@index([label])
   @@map("recruitment_fields")
+}
+
+// ---------------------------------------------------------------------------
+// Loan processing — call and task tracking
+// Roles map onto the existing auth roles: ADMIN = Admin, HR = Manager,
+// USER = Employee. All IDs are system generated; employees never supply them.
+// ---------------------------------------------------------------------------
+
+enum LoanTaskStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  FOLLOW_UP_REQUIRED
+}
+
+enum LoanTaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum LoanCallStatus {
+  CONNECTED
+  NO_ANSWER
+  BUSY
+  WRONG_NUMBER
+}
+
+enum LoanClientResponse {
+  INTERESTED
+  NOT_INTERESTED
+  NEED_MORE_INFORMATION
+  DOCUMENTS_REQUIRED
+  CALL_BACK
+  OTHER
+}
+
+enum LoanFollowUpStatus {
+  PENDING
+  COMPLETED
+  CANCELLED
+}
+
+model LoanEmployee {
+  id          String   @id @default(dbgenerated("substr(md5(random()::text || clock_timestamp()::text), 1, 8)")) @db.VarChar(8)
+  userId      Int      @unique @map("user_id")
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  phone       String?  @db.VarChar(50)
+  status      String   @default("ACTIVE") @db.VarChar(20)
+  dailyTarget Int      @default(24) @map("daily_target")
+  dateJoined  DateTime @default(now()) @map("date_joined") @db.Timestamptz()
+  createdById Int?     @map("created_by_id")
+  updatedById Int?     @map("updated_by_id")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz()
+
+  clients   LoanClient[]
+  tasks     LoanTask[]
+  callLogs  LoanCallLog[]
+  followUps LoanFollowUp[]
+
+  @@index([status])
+  @@map("loan_employees")
+}
+
+model LoanClient {
+  id                 String        @id @default(dbgenerated("substr(md5(random()::text || clock_timestamp()::text), 1, 8)")) @db.VarChar(8)
+  name               String        @db.VarChar(255)
+  contactNumber      String        @map("contact_number") @db.VarChar(50)
+  email              String?       @db.VarChar(255)
+  loanType           String?       @map("loan_type") @db.VarChar(100)
+  loanStatus         String?       @map("loan_status") @db.VarChar(50)
+  assignedEmployeeId String?       @map("assigned_employee_id")
+  assignedEmployee   LoanEmployee? @relation(fields: [assignedEmployeeId], references: [id], onDelete: SetNull)
+  status             String        @default("ACTIVE") @db.VarChar(20)
+  createdById        Int?          @map("created_by_id")
+  updatedById        Int?          @map("updated_by_id")
+  createdAt          DateTime      @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt          DateTime      @updatedAt @map("updated_at") @db.Timestamptz()
+
+  tasks     LoanTask[]
+  callLogs  LoanCallLog[]
+  followUps LoanFollowUp[]
+
+  @@index([assignedEmployeeId])
+  @@index([status])
+  @@index([name])
+  @@map("loan_clients")
+}
+
+model LoanTask {
+  id           String           @id @default(dbgenerated("substr(md5(random()::text || clock_timestamp()::text), 1, 8)")) @db.VarChar(8)
+  clientId     String           @map("client_id")
+  client       LoanClient       @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  employeeId   String           @map("employee_id")
+  employee     LoanEmployee     @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  taskType     String           @map("task_type") @db.VarChar(100)
+  dueDate      DateTime?        @map("due_date") @db.Timestamptz()
+  priority     LoanTaskPriority @default(MEDIUM)
+  status       LoanTaskStatus   @default(PENDING)
+  notes        String?          @db.Text
+  assignedDate DateTime         @default(now()) @map("assigned_date") @db.Timestamptz()
+  createdById  Int?             @map("created_by_id")
+  updatedById  Int?             @map("updated_by_id")
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt    DateTime         @updatedAt @map("updated_at") @db.Timestamptz()
+
+  callLogs  LoanCallLog[]
+  followUps LoanFollowUp[]
+
+  @@index([clientId])
+  @@index([employeeId])
+  @@index([status])
+  @@index([dueDate])
+  @@map("loan_tasks")
+}
+
+model LoanCallLog {
+  id               String             @id @default(dbgenerated("substr(md5(random()::text || clock_timestamp()::text), 1, 8)")) @db.VarChar(8)
+  clientId         String             @map("client_id")
+  client           LoanClient         @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  employeeId       String             @map("employee_id")
+  employee         LoanEmployee       @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  taskId           String?            @map("task_id")
+  task             LoanTask?          @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  callAt           DateTime           @default(now()) @map("call_at") @db.Timestamptz()
+  callStatus       LoanCallStatus     @map("call_status")
+  clientResponse   LoanClientResponse @map("client_response")
+  followUpRequired Boolean            @default(false) @map("follow_up_required")
+  followUpDate     DateTime?          @map("follow_up_date") @db.Timestamptz()
+  notes            String?            @db.Text
+  createdById      Int?               @map("created_by_id")
+  updatedById      Int?               @map("updated_by_id")
+  createdAt        DateTime           @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt        DateTime           @updatedAt @map("updated_at") @db.Timestamptz()
+
+  followUps LoanFollowUp[]
+
+  @@index([clientId])
+  @@index([employeeId])
+  @@index([taskId])
+  @@index([callAt])
+  @@index([callStatus])
+  @@map("loan_call_logs")
+}
+
+model LoanFollowUp {
+  id          String             @id @default(dbgenerated("substr(md5(random()::text || clock_timestamp()::text), 1, 8)")) @db.VarChar(8)
+  callLogId   String?            @map("call_log_id")
+  callLog     LoanCallLog?       @relation(fields: [callLogId], references: [id], onDelete: SetNull)
+  clientId    String             @map("client_id")
+  client      LoanClient         @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  employeeId  String             @map("employee_id")
+  employee    LoanEmployee       @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  taskId      String?            @map("task_id")
+  task        LoanTask?          @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  dueDate     DateTime           @map("due_date") @db.Timestamptz()
+  reason      String?            @db.Text
+  status      LoanFollowUpStatus @default(PENDING)
+  completedAt DateTime?          @map("completed_at") @db.Timestamptz()
+  createdById Int?               @map("created_by_id")
+  updatedById Int?               @map("updated_by_id")
+  createdAt   DateTime           @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt   DateTime           @updatedAt @map("updated_at") @db.Timestamptz()
+
+  @@index([clientId])
+  @@index([employeeId])
+  @@index([dueDate])
+  @@index([status])
+  @@map("loan_follow_ups")
 }

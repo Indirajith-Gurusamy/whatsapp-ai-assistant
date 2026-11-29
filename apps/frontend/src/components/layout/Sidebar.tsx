@@ -23,11 +23,28 @@ import {
     UserRound,
     CalendarCheck,
     Globe,
+    ListTodo,
+    PhoneCall,
+    CalendarClock,
+    BarChart3,
 } from 'lucide-react';
 
 const commonNavItems = [
     { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { href: '/conversations', label: 'Leads', icon: MessageSquare },
+];
+
+const loanNavItems = [
+    { href: '/loans', label: 'Loan Dashboard', icon: LayoutDashboard },
+    { href: '/loans/tasks', label: 'My Tasks', icon: ListTodo },
+    { href: '/loans/call-logs', label: 'Call Logs', icon: PhoneCall },
+    { href: '/loans/follow-ups', label: 'Follow-ups', icon: CalendarClock },
+    { href: '/loans/clients', label: 'Loan Clients', icon: Users },
+];
+
+const loanManagerNavItems = [
+    { href: '/loans/employees', label: 'Employees', icon: UserRound },
+    { href: '/loans/reports', label: 'Loan Reports', icon: BarChart3 },
 ];
 
 const adminNavItems = [
@@ -88,10 +105,17 @@ function SidebarContent({
         ? commonNavItems.filter((i) => i.href !== '/conversations')
         : commonNavItems;
 
+    const isManager = isAdmin() || hasHRRole();
+
     // Only show common items until mounted and auth is loaded to prevent hydration mismatch
     const navItems = mounted && !isLoading
-        ? [...commonNavItemsForRole, ...(isAdmin() || hasHRRole() ? adminNavItemsForRole : [])]
-        : commonNavItems;
+        ? [
+            ...commonNavItemsForRole,
+            ...loanNavItems,
+            ...(isManager ? loanManagerNavItems : []),
+            ...(isManager ? adminNavItemsForRole : []),
+        ]
+        : [...commonNavItems, ...loanNavItems];
 
     return (
         <div className="flex flex-col h-full">
