@@ -2,6 +2,8 @@
 import logging
 from typing import Dict, List, Optional, Any
 
+from fastapi import HTTPException, status
+
 from app.db.prisma import Prisma, Json
 from app.core.encryption import encrypt_value, decrypt_setting_value, SENSITIVE_KEYS
 from app.core.config import settings as app_settings
@@ -133,10 +135,41 @@ def _build_defaults() -> Dict[str, Dict[str, str]]:
             "ai_parse_resumes": "true",
             "ai_screen_applications": "true",
         },
+        "LOAN": {
+            "min_daily_calls": "24",
+            "max_daily_calls": "36",
+            "default_daily_calls": "24",
+        },
     }
 
 
 DEFAULT_SETTINGS: Dict[str, Dict[str, str]] = _build_defaults()
+
+
+def _validate_loan_settings(values: Dict[str, str]) -> None:
+    """Keep daily-call limits positive and internally consistent."""
+    keys = ("min_daily_calls", "max_daily_calls", "default_daily_calls")
+    parsed: Dict[str, int] = {}
+    for key in keys:
+        if key not in values:
+            continue
+        try:
+            number = int(str(values[key]).strip())
+        except (TypeError, ValueError):
+            raise HTTPException(status_code=400, detail=f"{key} must be a whole number")
+        if number < 1 or number > 500:
+            raise HTTPException(status_code=400, detail=f"{key} must be between 1 and 500")
+        parsed[key] = number
+
+    minimum = parsed.get("min_daily_calls")
+    maximum = parsed.get("max_daily_calls")
+    default = parsed.get("default_daily_calls")
+    if minimum is not None and maximum is not None and minimum > maximum:
+        raise HTTPException(status_code=400, detail="Minimum daily calls cannot exceed maximum daily calls")
+    if default is not None and minimum is not None and default < minimum:
+        raise HTTPException(status_code=400, detail="Default daily calls cannot be below the minimum")
+    if default is not None and maximum is not None and default > maximum:
+        raise HTTPException(status_code=400, detail="Default daily calls cannot exceed the maximum")
 
 
 def _is_masked_secret(value: str) -> bool:
@@ -298,6 +331,9 @@ class SettingsService:
 
         # Capture old values for audit
         old_values = await self.get_settings(cat)
+
+        if cat == "LOAN":
+            _validate_loan_settings({**old_values, **filtered_data})
 
         if cat == "EMAIL" and "email_accounts" in filtered_data:
             filtered_data["email_accounts"] = _merge_email_accounts_payload(

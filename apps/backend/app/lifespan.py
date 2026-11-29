@@ -266,6 +266,16 @@ async def lifespan(app: FastAPI):
 
             logger.info("AI backfill job started")
 
+
+
+            from app.modules.job_boards.service import run_job_board_verify_job
+
+
+
+            _background_tasks.append(asyncio.create_task(run_job_board_verify_job()))
+
+            logger.info("Job board verify job started")
+
         else:
 
             logger.info("Background jobs skipped (uvicorn reload watcher)")

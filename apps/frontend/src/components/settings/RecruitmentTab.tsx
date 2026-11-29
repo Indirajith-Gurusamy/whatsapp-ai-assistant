@@ -10,6 +10,7 @@ import { settingsFormWrap } from "@/components/settings/settings-layout";
 import { PromptDialog } from "@/components/ui/prompt-dialog";
 import { toast } from "sonner";
 import { CustomFieldsManager } from "@/components/settings/CustomFieldsManager";
+import { JobBoardsSection } from "@/components/settings/JobBoardsSection";
 
 export function RecruitmentTab({ onDirtyChange }: { onDirtyChange?: (dirty: boolean) => void }) {
     const {
@@ -322,6 +323,14 @@ export function RecruitmentTab({ onDirtyChange }: { onDirtyChange?: (dirty: bool
                 placeholder="e.g. Technical test"
                 onConfirm={addStage}
             />
+
+            <div className="mt-10 border-t border-gray-200 dark:border-gray-800 pt-6">
+                <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100 mb-1">Job Boards</h3>
+                <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
+                    Publish open jobs to external job boards and track applicants by source.
+                </p>
+                <JobBoardsSection />
+            </div>
         </>
     );
 }

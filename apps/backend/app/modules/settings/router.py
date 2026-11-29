@@ -16,7 +16,7 @@ from app.modules.settings.service import SettingsService
 
 logger = logging.getLogger(__name__)
 
-VALID_CATEGORIES = {"whatsapp", "ai", "automation", "crm", "email", "recruitment"}
+VALID_CATEGORIES = {"whatsapp", "ai", "automation", "crm", "email", "recruitment", "loan"}
 
 router = APIRouter(prefix="/settings", tags=["Settings"])
 

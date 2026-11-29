@@ -1,0 +1,1 @@
+"""Job board integration (postings, feeds, source attribution)."""
