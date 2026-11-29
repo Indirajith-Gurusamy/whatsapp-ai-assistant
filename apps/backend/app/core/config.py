@@ -36,7 +36,7 @@ class Settings(BaseSettings):
     GOOGLE_SHEET_ID: str = ""
     GOOGLE_SHEET_GID: str = ""
     GOOGLE_SHEET_LOAN_DETAILS_NAME: str = "Loan Details"
-    GOOGLE_SHEET_CALL_LOGS_RANGE: str = "Call Logs!A:H"
+    GOOGLE_SHEET_CALL_LOGS_RANGE: str = "Call Logs!A:I"
     GOOGLE_SHEET_TIMEOUT_SECONDS: float = 10.0
     
     # Twilio WhatsApp Configuration

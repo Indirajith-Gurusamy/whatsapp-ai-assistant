@@ -25,7 +25,6 @@ import {
     Globe,
     ListTodo,
     PhoneCall,
-    CalendarClock,
     BarChart3,
     type LucideIcon,
 } from 'lucide-react';
@@ -45,7 +44,6 @@ const loanNavItems: NavItem[] = [
     { href: '/loans', label: 'Loan Dashboard', icon: LayoutDashboard },
     { href: '/loans/tasks', label: 'My Tasks', icon: ListTodo },
     { href: '/loans/call-logs', label: 'Call Logs', icon: PhoneCall },
-    { href: '/loans/follow-ups', label: 'Follow-ups', icon: CalendarClock },
     { href: '/loans/clients', label: 'Loan Clients', icon: Users },
 ];
 

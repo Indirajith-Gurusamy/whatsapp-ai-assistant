@@ -1055,8 +1055,9 @@ class LoanService:
             include={"client": True, "employee": {"include": {"user": True}}},
         )
 
+        created_follow_up = None
         if follow_up_required:
-            await db.loanfollowup.create(
+            created_follow_up = await db.loanfollowup.create(
                 data={
                     "callLogId": row.id,
                     "clientId": client.id,
@@ -1091,6 +1092,8 @@ class LoanService:
         logger.info("Call log %s recorded by employee %s", row.id, profile.id)
 
         payload = _serialize_call_log(row)
+        if created_follow_up is not None:
+            payload["follow_up_due_date"] = format_api_datetime(created_follow_up.dueDate)
         try:
             await google_sheets.append_call_log(payload)
         except Exception as exc:
