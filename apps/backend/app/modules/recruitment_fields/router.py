@@ -33,7 +33,7 @@ async def list_field_definitions(
 @router.post("", response_model=FieldDefOut, status_code=201)
 async def create_field_definition(
     body: FieldDefCreate,
-    current_user=Depends(require_role(['ADMIN', 'HR'])),
+    current_user=Depends(require_role(['ADMIN', 'HR', 'MANAGER'])),
 ):
     return await RecruitmentFieldsService.create_field(body.model_dump())
 
@@ -42,7 +42,7 @@ async def create_field_definition(
 async def update_field_definition(
     field_id: str,
     body: FieldDefUpdate,
-    current_user=Depends(require_role(['ADMIN', 'HR'])),
+    current_user=Depends(require_role(['ADMIN', 'HR', 'MANAGER'])),
 ):
     return await RecruitmentFieldsService.update_field(
         field_id, body.model_dump(exclude_none=True)
@@ -52,7 +52,7 @@ async def update_field_definition(
 @router.post("/reorder", response_model=dict)
 async def reorder_field_definitions(
     body: ReorderRequest,
-    current_user=Depends(require_role(['ADMIN', 'HR'])),
+    current_user=Depends(require_role(['ADMIN', 'HR', 'MANAGER'])),
 ):
     return await RecruitmentFieldsService.reorder(body.entity, body.codes)
 
@@ -60,7 +60,7 @@ async def reorder_field_definitions(
 @router.delete("/{field_id}", response_model=DeleteFieldResponse)
 async def delete_field_definition(
     field_id: str,
-    current_user=Depends(require_role(['ADMIN', 'HR'])),
+    current_user=Depends(require_role(['ADMIN', 'HR', 'MANAGER'])),
 ):
     """Soft-delete a field definition (any field incl. built-ins)."""
     return await RecruitmentFieldsService.soft_delete_field(field_id)
@@ -69,6 +69,6 @@ async def delete_field_definition(
 @router.post("/{field_id}/restore", response_model=FieldDefOut)
 async def restore_field_definition(
     field_id: str,
-    current_user=Depends(require_role(['ADMIN', 'HR'])),
+    current_user=Depends(require_role(['ADMIN', 'HR', 'MANAGER'])),
 ):
     return await RecruitmentFieldsService.restore_field(field_id)

@@ -36,9 +36,10 @@ class RoleChangeRequest(BaseModel):
     @field_validator('role')
     @classmethod
     def validate_role(cls, v: str) -> str:
-        """Validate role is either USER, HR or ADMIN."""
-        if v not in ['USER', 'HR', 'ADMIN']:
-            raise ValueError('Role must be USER, HR or ADMIN')
+        """Validate the role against the roles available in User Management."""
+        allowed = ('USER', 'LOAN_AGENT', 'HR', 'MANAGER', 'ADMIN')
+        if v not in allowed:
+            raise ValueError(f'Role must be one of: {", ".join(allowed)}')
         return v
 
 

@@ -32,8 +32,8 @@ export default function ConversationsPage() {
     const searchParams = useSearchParams();
     const [channelFilter, setChannelFilter] = useState<ChannelFilter>('all');
     const { conversations, isLoading, refresh } = useConversations(500, channelFilter);
-    const { isAdmin, user } = useAuth();
-    const { emailToName } = useTeamUsers(isAdmin());
+    const { isAdminOrManager, user } = useAuth();
+    const { emailToName } = useTeamUsers(isAdminOrManager());
     const [selectedConversation, setSelectedConversation] = useState<ConversationDetail | null>(null);
     const [detailModalOpen, setDetailModalOpen] = useState(false);
     const [assignModalOpen, setAssignModalOpen] = useState(false);
@@ -260,7 +260,7 @@ export default function ConversationsPage() {
                             <Eye className="mr-2 h-4 w-4" />
                             View Details
                         </DropdownMenuItem>
-                        {isAdmin() && (
+                        {isAdminOrManager() && (
                             <DropdownMenuItem
                                 onClick={(e) => {
                                     e.stopPropagation();
@@ -276,7 +276,7 @@ export default function ConversationsPage() {
             ),
             className: 'w-[72px] text-right',
         },
-    ], [channelFilter, emailToName, user?.email, isAdmin]);
+    ], [channelFilter, emailToName, user?.email, isAdminOrManager]);
 
     if (isLoading) {
         return <ListPageSkeleton variant="leads" showChannelFilter />;

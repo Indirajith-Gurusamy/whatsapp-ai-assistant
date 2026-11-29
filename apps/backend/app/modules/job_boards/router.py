@@ -18,7 +18,7 @@ from app.modules.job_boards.service import JobBoardService
 
 router = APIRouter(prefix="/job-boards", tags=["Jobs"])
 
-_MOD = Depends(require_role(["ADMIN", "HR"]))
+_MOD = Depends(require_role(["ADMIN", "HR", "MANAGER"]))
 
 
 @router.get("/connectors", response_model=List[ConnectorOut])

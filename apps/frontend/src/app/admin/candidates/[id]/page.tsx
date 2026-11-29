@@ -67,7 +67,7 @@ import type { Pipeline } from '@/lib/recruitment';
 export default function CandidateDetailPage() {
     const params = useParams<{ id: string }>();
     const candidateId = typeof params.id === 'string' ? params.id : '';
-    const { isAdminOrHR, isLoading: authLoading } = useAuth();
+    const { isRecruitmentManager, isLoading: authLoading } = useAuth();
 
     const [candidate, setCandidate] = useState<CandidateItem | null>(null);
     const [applications, setApplications] = useState<ApplicationItem[]>([]);
@@ -316,7 +316,7 @@ export default function CandidateDetailPage() {
         return <DetailPageSkeleton variant="candidate" />;
     }
 
-    if (!isAdminOrHR() || !candidate) {
+    if (!isRecruitmentManager() || !candidate) {
         return (
             <div className="flex flex-1 items-center justify-center">
                 <p className="text-muted-foreground">Candidate not found or you lack access.</p>

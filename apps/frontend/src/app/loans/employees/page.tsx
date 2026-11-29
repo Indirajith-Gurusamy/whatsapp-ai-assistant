@@ -21,15 +21,15 @@ import { loanApi, type LoanEmployee } from '@/lib/loans';
 import type { TableFilterField } from '@/lib/table-filter';
 
 export default function LoanEmployeesPage() {
-    const { isAdminOrHR, isAdmin, isLoading: authLoading } = useAuth();
-    const { employees, isLoading } = useLoanEmployees(Boolean(isAdminOrHR()));
+    const { isAdmin, isLoanManager, isLoading: authLoading } = useAuth();
+    const { employees, isLoading } = useLoanEmployees(Boolean(isLoanManager()));
     const [editing, setEditing] = useState<LoanEmployee | null>(null);
     const [dialogOpen, setDialogOpen] = useState(false);
     const [savingId, setSavingId] = useState<string | null>(null);
 
     const filterFields: TableFilterField[] = [
         { key: 'name', label: 'Employee', type: 'text', valueInput: 'select' },
-        { key: 'role', label: 'Role', type: 'text', valueInput: 'select', staticOptions: ['USER', 'HR', 'ADMIN'] },
+        { key: 'role', label: 'Role', type: 'text', valueInput: 'select', staticOptions: ['LOAN_AGENT'] },
         { key: 'status', label: 'Status', type: 'text', valueInput: 'select', staticOptions: ['ACTIVE', 'INACTIVE'] },
         { key: 'date_joined', label: 'Date Joined', type: 'date', valueInput: 'date' },
         { key: 'daily_target', label: 'Daily Target', type: 'number', valueInput: 'text' },
@@ -50,7 +50,7 @@ export default function LoanEmployeesPage() {
     };
 
     if (authLoading) return <LoanListSkeleton />;
-    if (!isAdminOrHR()) return <LoanAccessDenied message="Only managers and admins can manage employees." />;
+    if (!isLoanManager()) return <LoanAccessDenied message="Only managers and admins can manage loan employees." />;
     if (isLoading) return <LoanListSkeleton />;
 
     const columns = [
@@ -75,7 +75,7 @@ export default function LoanEmployeesPage() {
             header: 'Role',
             cell: (item: LoanEmployee) => (
                 <span className="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-800 dark:bg-gray-800 dark:text-gray-300">
-                    {item.role === 'HR' ? 'Manager' : item.role === 'ADMIN' ? 'Admin' : 'Employee'}
+                    {item.role === 'ADMIN' ? 'Admin' : 'Loan Agent'}
                 </span>
             ),
         },

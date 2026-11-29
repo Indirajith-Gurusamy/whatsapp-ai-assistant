@@ -76,7 +76,7 @@ function CustomerChannelLoader({ channel }: { channel: CustomerChannel | null })
 }
 
 function CustomerDetailContent() {
-    const { isAdmin, isLoading: authLoading } = useAuth();
+    const { isAdminOrManager, isLoading: authLoading } = useAuth();
     const params = useParams();
     const router = useRouter();
     const searchParams = useSearchParams();
@@ -280,14 +280,14 @@ function CustomerDetailContent() {
         return <div className="p-6 text-muted-foreground">Loading…</div>;
     }
 
-    if (!isAdmin()) {
+    if (!isAdminOrManager()) {
         return (
             <div className="text-center py-16">
                 <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-red-100 mb-4">
                     <ShieldAlert className="w-8 h-8 text-red-500" />
                 </div>
                 <h2 className="text-xl font-bold text-gray-800 mb-2">Access Denied</h2>
-                <p className="text-gray-500 mb-6">Only administrators can view customer details.</p>
+                <p className="text-gray-500 mb-6">Only managers and administrators can view customer details.</p>
                 <Button onClick={() => router.push('/dashboard')}>Go to Dashboard</Button>
             </div>
         );

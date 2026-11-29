@@ -60,8 +60,8 @@ const filterFields: TableFilterField[] = [
 type ActionKind = 'log' | 'update' | 'followup' | 'note' | null;
 
 export default function LoanTasksPage() {
-    const { isAdminOrHR } = useAuth();
-    const manager = Boolean(isAdminOrHR());
+    const { isLoanManager } = useAuth();
+    const manager = Boolean(isLoanManager());
     const { context } = useLoanMe();
     const { tasks, isLoading } = useLoanTasks();
     const { clients } = useLoanClients();

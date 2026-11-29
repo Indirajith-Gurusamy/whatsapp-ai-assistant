@@ -9,6 +9,7 @@ import { pageScrollClass } from './PageScroll';
 import { useIsClient } from '@/hooks/useIsClient';
 import { AppAssistant } from '@/components/assistant/AppAssistant';
 import { PageReadyWatcher } from './PageReadyWatcher';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface DashboardLayoutProps {
     children: React.ReactNode;
@@ -17,6 +18,8 @@ interface DashboardLayoutProps {
 export function DashboardLayout({ children }: DashboardLayoutProps) {
     const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
     const mounted = useIsClient();
+    const { user } = useAuth();
+    const showAssistant = !user || ['ADMIN', 'MANAGER', 'USER'].includes(user.role);
 
     // Show a minimal layout shell during SSR/hydration
     if (!mounted) {
@@ -28,7 +31,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                         <Skeleton className="h-8 w-8 rounded-lg" />
                         <Skeleton className="h-5 w-24 ml-2" />
                     </div>
-                    <nav className="flex-1 px-3 py-4">
+                    <nav className="flex-1 min-h-0 overflow-y-auto custom-scrollbar-hidden px-3 py-4">
                         <div className="space-y-2">
                             {Array.from({ length: 4 }).map((_, i) => (
                                 <Skeleton key={i} className="h-10 w-full rounded-lg" />
@@ -68,7 +71,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                 <main className={cn('relative flex flex-1 flex-col min-h-0', pageScrollClass)}>
                     {children}
                 </main>
-                <AppAssistant />
+                {showAssistant && <AppAssistant />}
             </div>
         </div>
     );

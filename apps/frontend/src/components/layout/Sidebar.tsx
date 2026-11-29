@@ -25,38 +25,46 @@ import {
     Globe,
     ListTodo,
     PhoneCall,
-    CalendarClock,
     BarChart3,
+    type LucideIcon,
 } from 'lucide-react';
 
-const commonNavItems = [
+interface NavItem {
+    href: string;
+    label: string;
+    icon: LucideIcon;
+}
+
+const standardNavItems: NavItem[] = [
     { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { href: '/conversations', label: 'Leads', icon: MessageSquare },
 ];
 
-const loanNavItems = [
+const loanNavItems: NavItem[] = [
     { href: '/loans', label: 'Loan Dashboard', icon: LayoutDashboard },
     { href: '/loans/tasks', label: 'My Tasks', icon: ListTodo },
     { href: '/loans/call-logs', label: 'Call Logs', icon: PhoneCall },
-    { href: '/loans/follow-ups', label: 'Follow-ups', icon: CalendarClock },
     { href: '/loans/clients', label: 'Loan Clients', icon: Users },
 ];
 
-const loanManagerNavItems = [
-    { href: '/loans/employees', label: 'Employees', icon: UserRound },
+const loanManagerNavItems: NavItem[] = [
     { href: '/loans/reports', label: 'Loan Reports', icon: BarChart3 },
 ];
 
-const adminNavItems = [
-    { href: '/messages', label: 'Messages', icon: Mail },
-    { href: '/customers', label: 'Customers', icon: Users },
-    { href: '/admin/users', label: 'User Management', icon: Users },
+const hrNavItems: NavItem[] = [
     { href: '/admin/jobs', label: 'Jobs', icon: Briefcase },
     { href: '/admin/clients', label: 'Clients', icon: Building2 },
     { href: '/admin/candidates', label: 'Candidates', icon: UserRound },
     { href: '/admin/activities', label: 'Activities', icon: CalendarCheck },
-    { href: '/careers', label: 'Careers Page', icon: Globe },
 ];
+
+const fullAccessNavItems: NavItem[] = [
+    { href: '/messages', label: 'Messages', icon: Mail },
+    { href: '/customers', label: 'Customers', icon: Users },
+    { href: '/admin/users', label: 'User Management', icon: Users },
+];
+
+const careersNavItem: NavItem = { href: '/careers', label: 'Careers Page', icon: Globe };
 
 /** Match SheetContent close animation duration (ms). */
 const MOBILE_NAV_CLOSE_MS = 300;
@@ -91,37 +99,48 @@ function SidebarContent({
     pendingNavHref?: string | null;
 }) {
     const pathname = usePathname();
-    const { isAdmin, hasHRRole, isLoading } = useAuth();
+    const { user, isLoading } = useAuth();
     const mounted = useIsClient();
 
-    // HR sees only the recruitment pages from the admin set, and drops Leads from common
-    const isHr = !isAdmin() && hasHRRole();
-    const adminNavItemsForRole = isHr
-        ? adminNavItems.filter((i) =>
-            ['/admin/jobs', '/admin/clients', '/admin/candidates', '/admin/activities'].includes(i.href)
-        )
-        : adminNavItems;
-    const commonNavItemsForRole = isHr
-        ? commonNavItems.filter((i) => i.href !== '/conversations')
-        : commonNavItems;
-
-    const isManager = isAdmin() || hasHRRole();
-
-    // Only show common items until mounted and auth is loaded to prevent hydration mismatch
-    const navItems = mounted && !isLoading
-        ? [
-            ...commonNavItemsForRole,
-            ...loanNavItems,
-            ...(isManager ? loanManagerNavItems : []),
-            ...(isManager ? adminNavItemsForRole : []),
-        ]
-        : [...commonNavItems, ...loanNavItems];
+    // Each role sees only its own workspace. Managers get every workspace except app config.
+    let navItems: NavItem[] = [];
+    if (mounted && !isLoading && user) {
+        switch (user.role) {
+            case 'ADMIN':
+                navItems = [
+                    ...standardNavItems,
+                    ...fullAccessNavItems,
+                    ...hrNavItems,
+                    careersNavItem,
+                    ...loanNavItems,
+                    ...loanManagerNavItems,
+                ];
+                break;
+            case 'MANAGER':
+                navItems = [
+                    ...standardNavItems,
+                    ...fullAccessNavItems,
+                    ...hrNavItems,
+                    ...loanNavItems,
+                    ...loanManagerNavItems,
+                ];
+                break;
+            case 'HR':
+                navItems = hrNavItems;
+                break;
+            case 'LOAN_AGENT':
+                navItems = loanNavItems;
+                break;
+            default:
+                navItems = standardNavItems;
+        }
+    }
 
     return (
         <div className="flex flex-col h-full">
             {/* Logo */}
             <div className={cn(
-                "flex items-center px-4 py-3 border-b border-border/50 whitespace-nowrap flex-nowrap min-h-[57px]",
+                "flex items-center px-4 py-3 border-b border-border/50 whitespace-nowrap flex-nowrap min-h-[57px] shrink-0",
                 collapsed ? "justify-center" : "justify-between gap-2"
             )}>
                 <div className={cn(
@@ -151,7 +170,7 @@ function SidebarContent({
             </div>
 
             {/* Navigation */}
-            <nav className="flex-1 px-3 py-4">
+            <nav className="flex-1 min-h-0 overflow-y-auto custom-scrollbar-hidden px-3 py-4">
                 <ul className="space-y-1">
                     {navItems.map((item) => {
                         const isActive = pathname === item.href || pathname.startsWith(item.href + '/');

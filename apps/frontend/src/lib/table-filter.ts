@@ -157,7 +157,7 @@ function formatFilterOptionLabel(fieldKey: string, value: string): string {
         return value === 'active' ? 'Active' : 'Disabled';
     }
     if (fieldKey === 'role') {
-        return value === 'ADMIN' ? 'Administrator' : value === 'USER' ? 'User' : value;
+        return value === 'ADMIN' ? 'Administrator' : value === 'MANAGER' ? 'Manager' : value === 'USER' ? 'User' : value;
     }
     if (fieldKey === 'priority') {
         return value.charAt(0).toUpperCase() + value.slice(1);

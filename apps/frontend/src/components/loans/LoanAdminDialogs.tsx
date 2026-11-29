@@ -48,7 +48,7 @@ export function EmployeeDialog({
     const [email, setEmail] = useState('');
     const [phone, setPhone] = useState('');
     const [password, setPassword] = useState('');
-    const [role, setRole] = useState<'USER' | 'HR'>('USER');
+    const [role, setRole] = useState<'LOAN_AGENT'>('LOAN_AGENT');
     const [dailyTarget, setDailyTarget] = useState('24');
     const [status, setStatus] = useState('ACTIVE');
     const [saving, setSaving] = useState(false);
@@ -64,7 +64,7 @@ export function EmployeeDialog({
         setEmail(employee?.email ?? '');
         setPhone(employee?.phone ?? '');
         setPassword('');
-        setRole(employee?.role === 'HR' ? 'HR' : 'USER');
+        setRole('LOAN_AGENT');
         setDailyTarget(String(employee?.daily_target ?? defaultCalls));
         setStatus(employee?.status ?? 'ACTIVE');
     }, [open, employee, defaultCalls]);
@@ -155,13 +155,12 @@ export function EmployeeDialog({
                         <Label>Role</Label>
                         <Select
                             value={role}
-                            onValueChange={(value) => setRole(value as 'USER' | 'HR')}
+                            onValueChange={(value) => setRole(value as 'LOAN_AGENT')}
                             disabled={!canManageManagers}
                         >
                             <SelectTrigger><SelectValue /></SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="USER">Employee</SelectItem>
-                                <SelectItem value="HR">Manager</SelectItem>
+                                <SelectItem value="LOAN_AGENT">Loan Agent</SelectItem>
                             </SelectContent>
                         </Select>
                     </div>

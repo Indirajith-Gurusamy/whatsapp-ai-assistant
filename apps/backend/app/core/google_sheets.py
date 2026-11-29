@@ -11,7 +11,7 @@ Configure with:
     GOOGLE_SERVICE_ACCOUNT_JSON   fallback: full service-account JSON or an absolute file path
     GOOGLE_SHEET_ID               ID from the spreadsheet URL
     GOOGLE_SHEET_GID              tab gid from the URL (e.g. 0); resolves the tab title automatically
-    GOOGLE_SHEET_CALL_LOGS_RANGE  default: Call Logs!A:H
+    GOOGLE_SHEET_CALL_LOGS_RANGE  default: Call Logs!A:I
     GOOGLE_SHEET_LOAN_DETAILS_NAME second tab, maintained manually by employees
 """
 import json
@@ -41,8 +41,9 @@ CALL_LOG_HEADERS = [
     "Notes",
     "Status",
     "Created At",
+    "Follow-up Date",
 ]
-CALL_LOG_HEADER_CELLS = "A1:H1"
+CALL_LOG_HEADER_CELLS = "A1:I1"
 
 
 class GoogleSheetsError(RuntimeError):
@@ -74,7 +75,7 @@ class GoogleSheetsClient:
 
     @property
     def call_logs_range(self) -> str:
-        return (settings.GOOGLE_SHEET_CALL_LOGS_RANGE or "Call Logs!A:H").strip()
+        return (settings.GOOGLE_SHEET_CALL_LOGS_RANGE or "Call Logs!A:I").strip()
 
     @property
     def sheet_name(self) -> str:
@@ -91,6 +92,15 @@ class GoogleSheetsClient:
         return self._resolved_sheet_name or self.sheet_name
 
     @staticmethod
+    def _column_letter(index: int) -> str:
+        """Convert a 1-based column index to its A1 notation letter(s)."""
+        letters = ""
+        while index > 0:
+            index, remainder = divmod(index - 1, 26)
+            letters = chr(65 + remainder) + letters
+        return letters
+
+    @staticmethod
     def _a1_sheet_name(name: str) -> str:
         name = name.strip()
         if name.startswith("'") and name.endswith("'"):
@@ -105,7 +115,7 @@ class GoogleSheetsClient:
     @property
     def target_range(self) -> str:
         configured = self.call_logs_range
-        cells = configured.split("!", 1)[1] if "!" in configured else "A:H"
+        cells = configured.split("!", 1)[1] if "!" in configured else "A:I"
         return self._tab_range(cells) if cells else self._a1_sheet_name(self.target_sheet_name)
 
     def _load_credentials(self) -> Optional[Dict[str, Any]]:
@@ -294,18 +304,26 @@ class GoogleSheetsClient:
                 f"Google Sheets read failed ({response.status_code}): {response.text[:200]}"
             )
         values = response.json().get("values", [])
-        if values and values[0]:
-            return  # Never overwrite an existing header row.
+        existing = values[0] if values and values[0] else []
+        if len(existing) >= len(CALL_LOG_HEADERS):
+            return  # Never overwrite existing header cells.
 
-        header_range = self._tab_range("A1")
-        await client.put(
+        # Preserve existing headers and append only missing trailing columns, so an
+        # 8-column sheet gains the 9th "Follow-up Date" header without being reset.
+        start_index = len(existing) + 1
+        header_range = self._tab_range(f"{self._column_letter(start_index)}1")
+        put = await client.put(
             f"{self._range_url(header_range)}?valueInputOption=RAW",
             headers=headers,
             json={
                 "range": header_range,
-                "values": [CALL_LOG_HEADERS],
+                "values": [CALL_LOG_HEADERS[len(existing):]],
             },
         )
+        if put.status_code >= 400:
+            raise GoogleSheetsError(
+                f"Google Sheets header update failed ({put.status_code}): {put.text[:200]}"
+            )
 
     @staticmethod
     def _call_log_row(call_log: Dict[str, Any]) -> List[Any]:
@@ -318,6 +336,7 @@ class GoogleSheetsClient:
             call_log.get("notes") or "",
             call_log.get("call_status") or "",
             call_log.get("created_at") or "",
+            call_log.get("follow_up_due_date") or call_log.get("follow_up_date") or "",
         ]
 
     async def append_call_log(self, call_log: Dict[str, Any]) -> bool:

@@ -52,9 +52,26 @@ import { cn } from "@/lib/utils";
 
 const ITEMS_PER_PAGE = 10;
 
+type AssignableRole = 'USER' | 'LOAN_AGENT' | 'HR' | 'MANAGER' | 'ADMIN';
+const ADMIN_ROLE_CYCLE: AssignableRole[] = ['USER', 'LOAN_AGENT', 'HR', 'MANAGER', 'ADMIN'];
+const MANAGER_ROLE_CYCLE: AssignableRole[] = ['USER', 'LOAN_AGENT', 'HR', 'MANAGER'];
+const roleLabel = (role: string) => {
+    switch (role) {
+        case 'LOAN_AGENT': return 'Loan Agent';
+        case 'USER': return 'User';
+        case 'HR': return 'HR / Recruiter';
+        case 'MANAGER': return 'Manager';
+        case 'ADMIN': return 'Administrator';
+        default: return role;
+    }
+};
+
 export default function AdminUsersPage() {
     const router = useRouter();
-    const { isAdmin, isLoading: authLoading, user: currentUser } = useAuth();
+    const { isAdmin, isManager, isLoading: authLoading, user: currentUser } = useAuth();
+    const canAssignAdmin = isAdmin();
+    const canManageUser = (role: string) => canAssignAdmin || role !== "ADMIN";
+    const roleCycle = canAssignAdmin ? ADMIN_ROLE_CYCLE : MANAGER_ROLE_CYCLE;
     const [users, setUsers] = useState<UserListItem[]>([]);
     const [totalUsers, setTotalUsers] = useState(0);
     const [currentPage, setCurrentPage] = useState(1);
@@ -165,13 +182,12 @@ export default function AdminUsersPage() {
     };
 
     const handleRoleChange = async (userId: number, currentRole: string) => {
-        const roleCycle: ('USER' | 'HR' | 'ADMIN')[] = ["USER", "HR", "ADMIN"];
-        const idx = roleCycle.indexOf(currentRole as 'USER' | 'HR' | 'ADMIN');
+        const idx = roleCycle.indexOf(currentRole as typeof roleCycle[number]);
         const newRole = idx === -1 ? roleCycle[0] : roleCycle[(idx + 1) % roleCycle.length];
         setActionLoading(userId);
         try {
             await adminApi.changeUserRole(userId, newRole);
-            toast.success(`User role updated to ${newRole}`);
+            toast.success(`User role updated to ${roleLabel(newRole)}`);
             setUsers(users.map(u =>
                 u.id === userId ? { ...u, role: newRole } : u
             ));
@@ -403,8 +419,10 @@ export default function AdminUsersPage() {
                                         </SelectTrigger>
                                         <SelectContent>
                                             <SelectItem value="USER">User (Standard)</SelectItem>
+                                            <SelectItem value="LOAN_AGENT">Loan Agent</SelectItem>
                                             <SelectItem value="HR">HR / Recruiter</SelectItem>
-                                            <SelectItem value="ADMIN">Administrator</SelectItem>
+                                            <SelectItem value="MANAGER">Manager</SelectItem>
+                                            {canAssignAdmin && <SelectItem value="ADMIN">Administrator</SelectItem>}
                                         </SelectContent>
                                     </Select>
                                 </div>
@@ -437,14 +455,14 @@ export default function AdminUsersPage() {
         return <ListPageSkeleton variant="users" showAddButton />;
     }
 
-    if (!isAdmin()) {
+    if (!isAdmin() && !isManager()) {
         return (
             <div className="text-center py-16">
                 <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-red-100 mb-4">
                     <ShieldAlert className="w-8 h-8 text-red-500" />
                 </div>
                 <h2 className="text-xl font-bold text-gray-800 mb-2">Access Denied</h2>
-                <p className="text-gray-500 mb-6">Only administrators can manage users.</p>
+                <p className="text-gray-500 mb-6">Only managers and administrators can manage users.</p>
                 <Button onClick={() => router.push("/dashboard")}>Go to Dashboard</Button>
             </div>
         );
@@ -555,6 +573,7 @@ export default function AdminUsersPage() {
                                             checked={selectedUsers.has(user.id)}
                                             onCheckedChange={(checked) => handleSelectUser(user.id, checked as boolean)}
                                             aria-label={`Select ${user.name}`}
+                                            disabled={!canManageUser(user.role)}
                                         />
                                     </TableCell>
                                     <TableCell>
@@ -566,9 +585,9 @@ export default function AdminUsersPage() {
                                     <TableCell>
                                         <Badge
                                             variant={user.role === "ADMIN" ? "default" : "secondary"}
-                                            className={user.role === "ADMIN" ? "bg-purple-100 text-purple-700 hover:bg-purple-200" : user.role === "HR" ? "bg-blue-100 text-blue-700 hover:bg-blue-200" : "bg-gray-100 text-gray-700 hover:bg-gray-200"}
+                                            className={user.role === "ADMIN" ? "bg-purple-100 text-purple-700 hover:bg-purple-200" : user.role === "MANAGER" ? "bg-indigo-100 text-indigo-700 hover:bg-indigo-200" : user.role === "HR" ? "bg-blue-100 text-blue-700 hover:bg-blue-200" : user.role === "LOAN_AGENT" ? "bg-emerald-100 text-emerald-700 hover:bg-emerald-200" : "bg-gray-100 text-gray-700 hover:bg-gray-200"}
                                         >
-                                            {user.role}
+                                            {roleLabel(user.role)}
                                         </Badge>
                                     </TableCell>
                                     <TableCell>
@@ -615,14 +634,16 @@ export default function AdminUsersPage() {
                                                 </Button>
                                             </DropdownMenuTrigger>
                                             <DropdownMenuContent align="end" className="w-48">
-                                                <DropdownMenuItem
-                                                    onClick={() => router.push(`/admin/users/${user.id}`)}
-                                                    className="cursor-pointer"
-                                                >
-                                                    <User className="w-4 h-4 mr-2 text-blue-600" />
-                                                    View Profile
-                                                </DropdownMenuItem>
-                                                {!user.emailVerified && (
+                                                {canManageUser(user.role) && (
+                                                    <DropdownMenuItem
+                                                        onClick={() => router.push(`/admin/users/${user.id}`)}
+                                                        className="cursor-pointer"
+                                                    >
+                                                        <User className="w-4 h-4 mr-2 text-blue-600" />
+                                                        View Profile
+                                                    </DropdownMenuItem>
+                                                )}
+                                                {!user.emailVerified && canManageUser(user.role) && (
                                                     <DropdownMenuItem
                                                         onClick={() => handleVerifyUser(user.id)}
                                                         className="cursor-pointer"
@@ -632,7 +653,7 @@ export default function AdminUsersPage() {
                                                     </DropdownMenuItem>
                                                 )}
 
-                                                {user.isActive ? (
+                                                {canManageUser(user.role) && (user.isActive ? (
                                                     <DropdownMenuItem
                                                         onClick={() => handleToggleStatus(user.id, user.isActive)}
                                                         className="cursor-pointer"
@@ -648,35 +669,45 @@ export default function AdminUsersPage() {
                                                         <UserCheck className="w-4 h-4 mr-2 text-green-600" />
                                                         Enable User
                                                     </DropdownMenuItem>
+                                                ))}
+
+                                                {canManageUser(user.role) && (
+                                                    <DropdownMenuItem
+                                                        onClick={() => handleRoleChange(user.id, user.role)}
+                                                        className="cursor-pointer"
+                                                    >
+                                                        <ShieldCheck className="w-4 h-4 mr-2 text-purple-600" />
+                                                        Change Role → {roleLabel(
+                                                            roleCycle[
+                                                                (roleCycle.indexOf(user.role as typeof roleCycle[number]) + 1) % roleCycle.length
+                                                            ] || roleCycle[0]
+                                                        )}
+                                                    </DropdownMenuItem>
                                                 )}
 
-                                                <DropdownMenuItem
-                                                    onClick={() => handleRoleChange(user.id, user.role)}
-                                                    className="cursor-pointer"
-                                                >
-                                                    <ShieldCheck className="w-4 h-4 mr-2 text-purple-600" />
-                                                    {user.role === "ADMIN" ? "Demote to User" : user.role === "HR" ? "Promote to Administrator" : "Promote to HR"}
-                                                </DropdownMenuItem>
+                                                <DropdownMenuSeparator />
+
+                                                {canManageUser(user.role) && (
+                                                    <DropdownMenuItem
+                                                        onClick={() => setResetPasswordTarget(user)}
+                                                        className="cursor-pointer"
+                                                    >
+                                                        <KeyRound className="w-4 h-4 mr-2 text-blue-600" />
+                                                        Reset Password
+                                                    </DropdownMenuItem>
+                                                )}
 
                                                 <DropdownMenuSeparator />
 
-                                                <DropdownMenuItem
-                                                    onClick={() => setResetPasswordTarget(user)}
-                                                    className="cursor-pointer"
-                                                >
-                                                    <KeyRound className="w-4 h-4 mr-2 text-blue-600" />
-                                                    Reset Password
-                                                </DropdownMenuItem>
-
-                                                <DropdownMenuSeparator />
-
-                                                <DropdownMenuItem
-                                                    onClick={() => setDeleteUserTarget(user)}
-                                                    className="cursor-pointer text-red-600 focus:text-red-600"
-                                                >
-                                                    <Trash2 className="w-4 h-4 mr-2" />
-                                                    Delete User
-                                                </DropdownMenuItem>
+                                                {canManageUser(user.role) && (
+                                                    <DropdownMenuItem
+                                                        onClick={() => setDeleteUserTarget(user)}
+                                                        className="cursor-pointer text-red-600 focus:text-red-600"
+                                                    >
+                                                        <Trash2 className="w-4 h-4 mr-2" />
+                                                        Delete User
+                                                    </DropdownMenuItem>
+                                                )}
                                             </DropdownMenuContent>
                                         </DropdownMenu>
                                     </TableCell>

@@ -51,7 +51,7 @@ function statusBadge(status: string) {
 }
 
 export default function JobsPage() {
-    const { isAdminOrHR, isLoading: authLoading } = useAuth();
+    const { isRecruitmentManager, isLoading: authLoading } = useAuth();
     const router = useRouter();
     const [jobs, setJobs] = useState<JobItem[]>([]);
     const [total, setTotal] = useState(0);
@@ -159,7 +159,7 @@ export default function JobsPage() {
 
     if (authLoading) return <ListPageSkeleton columns={6} />;
 
-    if (!isAdminOrHR()) {
+    if (!isRecruitmentManager()) {
         return (
             <div className="flex flex-1 items-center justify-center">
                 <p className="text-muted-foreground">Only administrators can access Recruitment.</p>

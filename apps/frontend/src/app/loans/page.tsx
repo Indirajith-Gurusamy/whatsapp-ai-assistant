@@ -44,7 +44,7 @@ interface EmployeeActivity {
 }
 
 export default function LoanDashboardPage() {
-    const { isAdminOrHR, isLoading: authLoading } = useAuth();
+    const { isLoanManager, isLoading: authLoading } = useAuth();
     const { dashboard, isLoading, refresh } = useLoanDashboard();
     const [selectedEmployee, setSelectedEmployee] = useState<string | null>(null);
     const [activity, setActivity] = useState<EmployeeActivity | null>(null);
@@ -74,7 +74,7 @@ export default function LoanDashboardPage() {
     if (authLoading || isLoading) return <LoanListSkeleton rows={6} />;
 
     const metrics = dashboard?.metrics ?? {};
-    const manager = Boolean(isAdminOrHR());
+    const manager = Boolean(isLoanManager());
 
     if (manager) {
         return (

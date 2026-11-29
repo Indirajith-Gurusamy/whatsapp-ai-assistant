@@ -122,7 +122,7 @@ def require_role(allowed_roles: List[str]):
         FastAPI dependency function
         
     Example:
-        @router.get("/admin/users", dependencies=[Depends(require_role(['ADMIN']))])
+        @router.get("/admin/users", dependencies=[Depends(require_role(['ADMIN', 'MANAGER']))])
         async def get_users():
             ...
     """

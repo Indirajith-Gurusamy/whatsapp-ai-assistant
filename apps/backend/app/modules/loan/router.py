@@ -31,7 +31,7 @@ from app.modules.loan.schemas import (
 )
 from app.modules.loan.service import LoanService
 
-MANAGER_ROLES = ["ADMIN", "HR"]
+MANAGER_ROLES = ["ADMIN", "MANAGER"]
 
 router = APIRouter(prefix="/loan", tags=["Loan Processing"])
 

@@ -58,7 +58,7 @@ export default function ClientDetailPage() {
     const params = useParams<{ id: string }>();
     const clientId = Number(params.id);
     const router = useRouter();
-    const { isAdminOrHR, isLoading: authLoading } = useAuth();
+    const { isRecruitmentManager, isLoading: authLoading } = useAuth();
 
     const [client, setClient] = useState<ClientItem | null>(null);
     const [jobs, setJobs] = useState<JobItem[]>([]);
@@ -152,7 +152,7 @@ export default function ClientDetailPage() {
         return <DetailPageSkeleton variant="client" />;
     }
 
-    if (!isAdminOrHR() || !client) {
+    if (!isRecruitmentManager() || !client) {
         return (
             <div className="flex flex-1 items-center justify-center">
                 <p className="text-muted-foreground">Client not found or you lack access.</p>

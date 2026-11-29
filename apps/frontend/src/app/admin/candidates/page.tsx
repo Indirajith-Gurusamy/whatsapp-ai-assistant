@@ -93,7 +93,7 @@ function candidateToForm(c: CandidateItem): CandidateFormState {
 }
 
 export default function CandidatesPage() {
-    const { isAdminOrHR, isLoading: authLoading } = useAuth();
+    const { isRecruitmentManager, isLoading: authLoading } = useAuth();
     const router = useRouter();
     const [candidates, setCandidates] = useState<CandidateItem[]>([]);
     const [total, setTotal] = useState(0);
@@ -137,7 +137,7 @@ export default function CandidatesPage() {
 
     if (authLoading) return <ListPageSkeleton columns={6} />;
 
-    if (!isAdminOrHR()) {
+    if (!isRecruitmentManager()) {
         return (
             <div className="flex flex-1 items-center justify-center">
                 <p className="text-muted-foreground">Only administrators can access Recruitment.</p>

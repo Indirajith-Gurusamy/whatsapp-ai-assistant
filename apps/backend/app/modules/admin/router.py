@@ -191,9 +191,9 @@ async def get_all_users(
     skip: int = Query(0, ge=0, description="Number of records to skip"),
     limit: int = Query(50, ge=1, le=100, description="Maximum records to return"),
     search: Optional[str] = Query(None, description="Filter by name or email"),
-    role: Optional[str] = Query(None, description="Filter by role (USER or ADMIN)"),
+    role: Optional[str] = Query(None, description="Filter by role (USER, LOAN_AGENT, HR, MANAGER or ADMIN)"),
     is_active: Optional[bool] = Query(None, description="Filter by active status"),
-    current_user = Depends(require_role(['ADMIN', 'HR'])),
+    current_user = Depends(require_role(['ADMIN', 'MANAGER'])),
     db: Prisma = Depends(get_db)
 ):
     """
@@ -204,7 +204,7 @@ async def get_all_users(
     - **skip**: Number of records to skip (for pagination)
     - **limit**: Maximum number of records to return (1-100)
     - **search**: Optional case-insensitive filter on name or email
-    - **role**: Optional filter by USER or ADMIN
+    - **role**: Optional filter by USER, LOAN_AGENT, HR, MANAGER or ADMIN
     - **is_active**: Optional filter by active/disabled status
     
     Returns list of users with their details and total count.
@@ -249,7 +249,7 @@ async def get_all_users(
 
 @router.get("/hr-dashboard")
 async def hr_dashboard(
-    current_user=Depends(require_role(['ADMIN', 'HR'])),
+    current_user=Depends(require_role(['ADMIN', 'HR', 'MANAGER'])),
     db: Prisma = Depends(get_db)
 ):
     """
@@ -263,7 +263,7 @@ async def hr_dashboard(
 async def change_user_role(
     user_id: int,
     data: RoleChangeRequest,
-    current_user = Depends(require_role(['ADMIN', 'HR'])),
+    current_user = Depends(require_role(['ADMIN', 'MANAGER'])),
     db: Prisma = Depends(get_db)
 ):
     """
@@ -272,7 +272,7 @@ async def change_user_role(
     **Admin only endpoint.**
     
     - **user_id**: ID of the user to modify
-    - **role**: New role (USER or ADMIN)
+    - **role**: New role (USER, LOAN_AGENT, HR, MANAGER or ADMIN)
     
     Prevents demoting the last admin.
     Returns updated user information.
@@ -282,7 +282,8 @@ async def change_user_role(
         updated_user = await service.change_user_role(
             user_id=user_id,
             new_role=data.role,
-            admin_id=current_user.id
+            admin_id=current_user.id,
+            actor_role=current_user.role,
         )
         
         return RoleChangeResponse(
@@ -312,7 +313,7 @@ async def change_user_role(
 @router.delete("/users/{user_id}", response_model=UserDeleteResponse)
 async def delete_user(
     user_id: int,
-    current_user = Depends(require_role(['ADMIN', 'HR'])),
+    current_user = Depends(require_role(['ADMIN', 'MANAGER'])),
     db: Prisma = Depends(get_db)
 ):
     """
@@ -330,7 +331,8 @@ async def delete_user(
         service = AdminService(db)
         result = await service.delete_user(
             user_id=user_id,
-            admin_id=current_user.id
+            admin_id=current_user.id,
+            actor_role=current_user.role,
         )
         
         return UserDeleteResponse(
@@ -351,17 +353,17 @@ async def delete_user(
 @router.post("/users/bulk-delete")
 async def bulk_delete_users(
     body: BulkDeleteUsersRequest,
-    current_user=Depends(require_role(['ADMIN', 'HR'])),
+    current_user=Depends(require_role(['ADMIN', 'MANAGER'])),
     db: Prisma = Depends(get_db),
 ):
     """Delete multiple users. Admin only."""
     service = AdminService(db)
-    return await service.bulk_delete_users(body.user_ids, current_user.id)
+    return await service.bulk_delete_users(body.user_ids, current_user.id, current_user.role)
 
 
 @router.get("/stats", response_model=AdminStatsResponse)
 async def get_admin_stats(
-    current_user = Depends(require_role(['ADMIN', 'HR'])),
+    current_user = Depends(require_role(['ADMIN', 'MANAGER'])),
     db: Prisma = Depends(get_db)
 ):
     """
@@ -391,7 +393,7 @@ async def get_admin_stats(
 async def toggle_user_status(
     user_id: int,
     data: ToggleStatusRequest,
-    current_user = Depends(require_role(['ADMIN', 'HR'])),
+    current_user = Depends(require_role(['ADMIN', 'MANAGER'])),
     db: Prisma = Depends(get_db)
 ):
     """
@@ -407,7 +409,8 @@ async def toggle_user_status(
         updated_user = await service.toggle_user_status(
             user_id=user_id,
             is_active=data.is_active,
-            admin_id=current_user.id
+            admin_id=current_user.id,
+            actor_role=current_user.role,
         )
         
         action = "enabled" if data.is_active else "disabled"
@@ -439,7 +442,7 @@ async def toggle_user_status(
 @router.put("/users/{user_id}/verify", response_model=VerifyUserResponse)
 async def verify_user_manually(
     user_id: int,
-    current_user = Depends(require_role(['ADMIN', 'HR'])),
+    current_user = Depends(require_role(['ADMIN', 'MANAGER'])),
     db: Prisma = Depends(get_db)
 ):
     """
@@ -453,7 +456,8 @@ async def verify_user_manually(
         service = AdminService(db)
         updated_user = await service.verify_user_manually(
             user_id=user_id,
-            admin_id=current_user.id
+            admin_id=current_user.id,
+            actor_role=current_user.role,
         )
         
         return VerifyUserResponse(
@@ -484,7 +488,7 @@ async def verify_user_manually(
 @router.post("/users/{user_id}/reset-password", response_model=ResetPasswordResponse)
 async def reset_user_password(
     user_id: int,
-    current_user = Depends(require_role(['ADMIN', 'HR'])),
+    current_user = Depends(require_role(['ADMIN', 'MANAGER'])),
     db: Prisma = Depends(get_db)
 ):
     """
@@ -498,7 +502,8 @@ async def reset_user_password(
         service = AdminService(db)
         temp_password = await service.reset_user_password(
             user_id=user_id,
-            admin_id=current_user.id
+            admin_id=current_user.id,
+            actor_role=current_user.role,
         )
 
         return ResetPasswordResponse(temporary_password=temp_password)
@@ -516,12 +521,13 @@ async def reset_user_password(
 @router.get("/users/{user_id}/profile")
 async def get_user_profile(
     user_id: int,
-    current_user = Depends(require_role(['ADMIN', 'HR'])),
+    current_user = Depends(require_role(['ADMIN', 'MANAGER'])),
     db: Prisma = Depends(get_db)
 ):
     """Get a user's complete profile. Admin only."""
     try:
         from app.modules.auth.profile_service import ProfileService
+        await AdminService(db).assert_manageable_user(user_id, current_user.role)
         service = ProfileService(db)
         return await service.get_user_profile(user_id)
     except HTTPException:
@@ -538,12 +544,13 @@ async def get_user_profile(
 async def update_user_profile(
     user_id: int,
     data: UpdateProfileRequest,
-    current_user = Depends(require_role(['ADMIN', 'HR'])),
+    current_user = Depends(require_role(['ADMIN', 'MANAGER'])),
     db: Prisma = Depends(get_db)
 ):
     """Update a user's profile. Admin only."""
     try:
         from app.modules.auth.profile_service import ProfileService
+        await AdminService(db).assert_manageable_user(user_id, current_user.role)
         service = ProfileService(db)
         return await service.update_user_profile(user_id, data)
     except HTTPException:
@@ -560,13 +567,14 @@ async def update_user_profile(
 async def update_user_avatar(
     user_id: int,
     file: UploadFile = File(..., description="Avatar image file"),
-    current_user = Depends(require_role(['ADMIN', 'HR'])),
+    current_user = Depends(require_role(['ADMIN', 'MANAGER'])),
     db: Prisma = Depends(get_db)
 ):
     """Upload and update a user's avatar. Admin only."""
     try:
         from app.modules.auth.profile_service import ProfileService
         from app.modules.auth.profile_schemas import UpdateAvatarResponse
+        await AdminService(db).assert_manageable_user(user_id, current_user.role)
         service = ProfileService(db)
         result = await service.update_avatar(user_id, file)
         return UpdateAvatarResponse(**result)
