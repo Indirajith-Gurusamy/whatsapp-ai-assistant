@@ -31,7 +31,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                         <Skeleton className="h-8 w-8 rounded-lg" />
                         <Skeleton className="h-5 w-24 ml-2" />
                     </div>
-                    <nav className="flex-1 px-3 py-4">
+                    <nav className="flex-1 min-h-0 overflow-y-auto custom-scrollbar-hidden px-3 py-4">
                         <div className="space-y-2">
                             {Array.from({ length: 4 }).map((_, i) => (
                                 <Skeleton key={i} className="h-10 w-full rounded-lg" />

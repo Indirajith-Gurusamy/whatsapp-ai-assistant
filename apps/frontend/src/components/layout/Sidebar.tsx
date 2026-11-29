@@ -140,7 +140,7 @@ function SidebarContent({
         <div className="flex flex-col h-full">
             {/* Logo */}
             <div className={cn(
-                "flex items-center px-4 py-3 border-b border-border/50 whitespace-nowrap flex-nowrap min-h-[57px]",
+                "flex items-center px-4 py-3 border-b border-border/50 whitespace-nowrap flex-nowrap min-h-[57px] shrink-0",
                 collapsed ? "justify-center" : "justify-between gap-2"
             )}>
                 <div className={cn(
@@ -170,7 +170,7 @@ function SidebarContent({
             </div>
 
             {/* Navigation */}
-            <nav className="flex-1 px-3 py-4">
+            <nav className="flex-1 min-h-0 overflow-y-auto custom-scrollbar-hidden px-3 py-4">
                 <ul className="space-y-1">
                     {navItems.map((item) => {
                         const isActive = pathname === item.href || pathname.startsWith(item.href + '/');

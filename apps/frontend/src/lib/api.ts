@@ -340,9 +340,12 @@ class ApiClient {
           'API request timed out. The backend may be busy — try again, or disable email ingestion in Settings → Email if IMAP polling is overloading the server.'
         );
       }
-      if (error instanceof TypeError && error.message === 'Failed to fetch') {
+      if (error instanceof TypeError) {
+        // Fetch only throws TypeError for network-level failures (server down,
+        // wrong URL/port, CORS or mixed content). A database or schema problem
+        // would come back as an HTTP error response instead.
         throw new Error(
-          'Cannot reach the API server. Ensure the backend is running (port 8000) and the database is migrated (python scripts/db.py push local).'
+          `Cannot reach the API server at ${API_BASE_URL}. Check that the backend is running and reachable, and that NEXT_PUBLIC_API_URL is correct.`
         );
       }
       throw error;
